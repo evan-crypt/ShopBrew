@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.XR;
 
 public static class GillaPc
@@ -21,6 +22,38 @@ public static class GillaPc
             if (GillaTouch.Aiming) return GillaTouch.Point;
             if (Locked) return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             return Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        }
+    }
+
+    private static Matrix4x4 seen;
+    private static Vector3 eye;
+    private static bool saw;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Boot()
+    {
+        saw = false;
+        RenderPipelineManager.endCameraRendering -= Look;
+        RenderPipelineManager.endCameraRendering += Look;
+    }
+
+    private static void Look(ScriptableRenderContext context, Camera cam)
+    {
+        if (cam != Camera.main) return;
+        seen = (cam.projectionMatrix * cam.worldToCameraMatrix).inverse;
+        eye = cam.transform.position;
+        saw = true;
+    }
+
+    // As last drawn
+    public static Ray Aim
+    {
+        get
+        {
+            Vector2 at = Pointer;
+            if (!saw) return Camera.main.ScreenPointToRay(at);
+            Vector3 far = seen.MultiplyPoint(new Vector3(at.x / Screen.width * 2f - 1f, at.y / Screen.height * 2f - 1f, 0.5f));
+            return new Ray(eye, (far - eye).normalized);
         }
     }
 
@@ -61,9 +94,10 @@ public static class GillaPc
         {
             aimFrame = Time.frameCount;
             aimLayer = layer;
-            Ray ray = cam.ScreenPointToRay(Pointer);
+            Ray ray = Aim;
             aimed = Nearest(ray, Physics.RaycastNonAlloc(ray, hits, 5f, 1 << layer, QueryTriggerInteraction.Collide), false);
             if (aimed == null) aimed = Nearest(ray, Physics.SphereCastNonAlloc(ray, 0.03f, hits, 5f, 1 << layer, QueryTriggerInteraction.Collide), true);
+            Debug.Log("[GillaPc] pressed " + (aimed != null ? aimed.name : "nothing") + ", view moved " + Vector3.Angle(ray.direction, cam.ScreenPointToRay(Pointer).direction).ToString("0.0") + " deg, " + (ray.origin - cam.transform.position).magnitude.ToString("0.00") + " m");
         }
         return aimed == mine;
     }

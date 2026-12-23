@@ -285,8 +285,7 @@ public partial class GillaHands : MonoBehaviour
             if (ok && holding[2] == null && mouse.leftButton.wasPressedThisFrame)
             {
                 Camera cam = Camera.main;
-                Vector2 pos = GillaPc.Pointer;
-                Ray ray = cam.ScreenPointToRay(new Vector3(pos.x, pos.y, 0f));
+                Ray ray = GillaPc.Aim;
                 GillaItem best = null;
                 float dist = 4f;
                 foreach (GillaItem item in GillaItem.All)

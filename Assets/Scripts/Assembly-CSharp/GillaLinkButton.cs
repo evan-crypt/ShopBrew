@@ -130,8 +130,7 @@ public class GillaLinkButton : MonoBehaviour
 				if (!(Camera.main == null) && !(box == null))
 				{
 					Camera cam = Camera.main;
-					Vector2 pos = GillaPc.Pointer;
-					Ray ray = cam.ScreenPointToRay(new Vector3(pos.x, pos.y, 0f));
+					Ray ray = GillaPc.Aim;
 					return box.Raycast(ray, out hit, 5f);
 				}
 			}

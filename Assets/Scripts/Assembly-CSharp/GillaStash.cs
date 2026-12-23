@@ -1109,7 +1109,7 @@ public class GillaStash : MonoBehaviour
         bool mouseOnScreen = false;
         if (mouseOn)
         {
-            Ray ray = Camera.main.ScreenPointToRay(GillaPc.Pointer);
+            Ray ray = GillaPc.Aim;
             Plane plane = new Plane(-screen.transform.forward, screen.transform.position);
             bool pressed = Mouse.current.leftButton.isPressed;
             float enter;

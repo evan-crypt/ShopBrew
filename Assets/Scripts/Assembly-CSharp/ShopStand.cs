@@ -328,7 +328,7 @@ public class ShopStand : MonoBehaviour
                 if (Mouse.current.leftButton.wasPressedThisFrame)
                 {
                     Camera cam = Camera.main;
-                    Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
+                    Ray ray = GillaPc.Aim;
                     if (orb.TryGetComponent<Collider>(out Collider col))
                     {
                         if (col.Raycast(ray, out RaycastHit hit, 6f)) Grab(2);
@@ -378,7 +378,7 @@ public class ShopStand : MonoBehaviour
                 else
                 {
                     Camera cam = Camera.main;
-                    Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
+                    Ray ray = GillaPc.Aim;
                     Plane plane = new Plane(-trackFrame.forward, trackFrame.position);
                     if (plane.Raycast(ray, out float enter) && enter > 0f) point = ray.GetPoint(enter);
                     else point = orb.position;

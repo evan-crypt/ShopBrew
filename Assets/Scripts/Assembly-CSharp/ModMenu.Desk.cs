@@ -113,8 +113,7 @@ public partial class ModMenu
         {
             return false;
         }
-        Vector2 mp = GillaPc.Pointer;
-        Ray ray = cam.ScreenPointToRay(new Vector3(mp.x, mp.y, 0f));
+        Ray ray = GillaPc.Aim;
         Plane plane = new Plane(-root.forward, root.position);
         float enter;
         if (!plane.Raycast(ray, out enter))

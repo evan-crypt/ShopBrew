@@ -350,7 +350,7 @@ public class GorillaSim : MonoBehaviour
         if (cam == null) return;
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
+            Ray ray = GillaPc.Aim;
             if (Physics.Raycast(ray, out RaycastHit hit, raycastDistance, ~0, QueryTriggerInteraction.Collide))
             {
                 cursorSphere.SetActive(true);
@@ -441,7 +441,7 @@ public class GorillaSim : MonoBehaviour
         if (isControllingLeftHand && cam != null)
         {
             leftHandManualReach = Mathf.Clamp(leftHandManualReach + scrollDelta, -2f, 5f);
-            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
+            Ray ray = GillaPc.Aim;
             Vector3 targetPos = ray.origin + ray.direction * (handReachDistance + leftHandManualReach);
             leftHandTarget = Vector3.Lerp(leftHandTarget, targetPos, Ease(manualHandMoveSpeed));
         }
@@ -452,7 +452,7 @@ public class GorillaSim : MonoBehaviour
         if (isControllingRightHand && cam != null)
         {
             rightHandManualReach = Mathf.Clamp(rightHandManualReach + scrollDelta, -2f, 5f);
-            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
+            Ray ray = GillaPc.Aim;
             Vector3 targetPos = ray.origin + ray.direction * (handReachDistance + rightHandManualReach);
             rightHandTarget = Vector3.Lerp(rightHandTarget, targetPos, Ease(manualHandMoveSpeed));
         }
