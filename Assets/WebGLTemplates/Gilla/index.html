@@ -96,38 +96,54 @@ async function openCache(version) {
   } catch { return null; }
 }
 
-async function getPart(store, url, onBytes) {
-  const kept = store && await store.match(url);
-  if (kept) {
-    const data = await kept.arrayBuffer();
-    onBytes(data.byteLength);
-    return data;
-  }
+async function download(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(url + " answered " + res.status);
-  const reader = res.body.getReader(), bits = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bits.push(value);
-    onBytes(value.byteLength);
-  }
-  const blob = new Blob(bits);
-  if (store) try { await store.put(url, new Response(blob)); } catch {}
-  return blob.arrayBuffer();
+  return res;
 }
 
-async function getFile(store, version, file, type, onBytes) {
-  let i = 0;
+async function openPart(store, url, onBytes) {
+  const kept = store && await store.match(url);
+  if (kept) return { reader: kept.body.getReader(), count: true };
+  if (store) {
+    let seen = 0;
+    try {
+      const counted = new TransformStream({ transform(bit, out) { seen += bit.byteLength; onBytes(bit.byteLength); out.enqueue(bit); } });
+      await store.put(url, new Response((await download(url)).body.pipeThrough(counted)));
+      return { reader: (await store.match(url)).body.getReader(), count: false };
+    } catch (e) {
+      console.warn("Not kept: " + e);
+      onBytes(-seen);
+    }
+  }
+  return { reader: (await download(url)).body.getReader(), count: true };
+}
+
+// Unity reads these as they arrive
+function openFile(store, version, file, type, onBytes) {
+  let i = 0, part = null;
   const parts = new ReadableStream({
     async pull(out) {
-      if (i >= file.count) return out.close();
-      out.enqueue(new Uint8Array(await getPart(store, dir + file.name + "." + i++ + ".bin?v=" + version, onBytes)));
+      try {
+        for (;;) {
+          if (!part) {
+            if (i >= file.count) return out.close();
+            part = await openPart(store, dir + file.name + "." + i++ + ".bin?v=" + version, onBytes);
+          }
+          const { done, value } = await part.reader.read();
+          if (!done) {
+            if (part.count) onBytes(value.byteLength);
+            return out.enqueue(value);
+          }
+          part = null;
+        }
+      } catch (e) {
+        console.error(file.name + " piece " + i + ": " + e);
+        throw e;
+      }
     }
-  });
-  const blob = await new Response(parts.pipeThrough(new DecompressionStream("gzip"))).blob();
-  if (blob.size !== file.size) throw new Error(file.name + " arrived damaged");
-  return URL.createObjectURL(new Blob([blob], { type }));
+  }, { highWaterMark: 0 });
+  return new Response(parts.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": type, "Content-Length": file.size } });
 }
 
 function addScript(src) {
@@ -147,17 +163,21 @@ async function start(info) {
   const onBytes = n => {
     got += n;
     setBar(got / total * 0.8);
-    note("Downloading " + mb(got) + " of " + mb(total) + " MB");
+    if (got < total) note("Downloading " + mb(got) + " of " + mb(total) + " MB");
   };
   step = "downloading";
   const store = await openCache(info.version);
-  const get = (name, type) => getFile(store, info.version, info.files.find(f => f.name === name), type, onBytes);
-  const frameworkUrl = await get("{{{ FRAMEWORK_FILENAME }}}", "text/javascript");
-  const codeUrl = await get("{{{ CODE_FILENAME }}}", "application/wasm");
-  const dataUrl = await get("{{{ DATA_FILENAME }}}", "application/octet-stream");
+  const types = { "{{{ FRAMEWORK_FILENAME }}}": "text/javascript", "{{{ CODE_FILENAME }}}": "application/wasm", "{{{ DATA_FILENAME }}}": "application/octet-stream" };
+  const open = name => openFile(store, info.version, info.files.find(f => f.name === name), types[name], onBytes);
+  const base = new URL("unity/", location.href).href, web = window.fetch.bind(window);
+  window.fetch = (what, how) => {
+    const url = String(what && what.url || what), name = url.startsWith(base) ? url.slice(base.length) : "";
+    return types[name] ? Promise.resolve(open(name)) : web(what, how);
+  };
+  const frameworkUrl = URL.createObjectURL(await open("{{{ FRAMEWORK_FILENAME }}}").blob());
+  const codeUrl = base + "{{{ CODE_FILENAME }}}", dataUrl = base + "{{{ DATA_FILENAME }}}";
   await addScript(dir + "{{{ LOADER_FILENAME }}}?v=" + info.version);
-  step = "starting the game";
-  note("Starting");
+  step = "loading the game";
   const game = await createUnityInstance(el("unity-canvas"), {
     frameworkUrl, codeUrl, dataUrl,
     devicePixelRatio: phone ? Math.min(devicePixelRatio, 720 / Math.min(innerWidth, innerHeight)) : devicePixelRatio,
@@ -167,7 +187,7 @@ async function start(info) {
     productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
     productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
     showBanner: (text, type) => { if (type === "error") fail(text); else console.warn(text); }
-  }, p => setBar(0.8 + p * 0.2));
+  }, p => { if (got >= total) { setBar(0.8 + p * 0.2); note("Starting"); } });
   el("load").className = "done";
   el("unity-canvas").focus();
   if (phone) return addPad(game);
