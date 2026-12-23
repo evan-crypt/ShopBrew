@@ -256,7 +256,7 @@ public partial class GillaDynamite : NetworkBehaviour
 
         if (!Live && litHere && !blownHere)
         {
-            if (InSpawn(Where))
+            if (!anywhere && InSpawn(Where))
             {
                 litHere = false;
                 burnHere = 0f;
@@ -332,7 +332,7 @@ public partial class GillaDynamite : NetworkBehaviour
         if (Object == null || !Object.HasStateAuthority) return;
         if (!Lit) return;
         if (Blown) return;
-        if (InSpawn(Where))
+        if (!anywhere && InSpawn(Where))
         {
             Lit = false;
             Burn = 0f;
@@ -528,8 +528,11 @@ public partial class GillaDynamite : NetworkBehaviour
         }
     }
 
+    private bool anywhere;
+
     public void LightNow()
     {
+        anywhere = true;
         if (Live && Object.HasStateAuthority)
         {
             Lit = true;
