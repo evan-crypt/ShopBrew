@@ -241,7 +241,7 @@ public class GillaModMenu : MonoBehaviour
         float slide = (1f - shown) * 24f * unit;
         window = new Rect(safe.center.x - w * 0.5f, (Screen.height - h) * 0.5f - slide, w, h);
         GUI.color = With(Color.white, shown);
-        GUI.DrawTexture(window, plex != null ? plex : (Texture)Texture2D.blackTexture, ScaleMode.StretchToFill, true, 0f, With(Color.white, 0.94f * shown), 0f, 16f * unit);
+        GUI.DrawTexture(window, plex != null ? plex : (Texture)Texture2D.blackTexture, ScaleMode.StretchToFill, true, 0f, With(Color.white, shown), 0f, 16f * unit);
         Edge(window, With(Accent, 0.55f), 16f);
 
         Rect top = new Rect(window.x, window.y, w, Head * unit);
@@ -258,7 +258,7 @@ public class GillaModMenu : MonoBehaviour
         {
             Rect r = new Rect(window.x + 10f * unit, window.y + (Head + 2f + i * 38f) * unit, (Side - 18f) * unit, 34f * unit);
             if (i == tab) Fill(r, With(Accent, 0.9f), 9f);
-            else Fill(r, With(Color.white, 0.07f), 9f);
+            else Fill(r, With(Color.white, 0.04f), 9f);
             Write(r, Tabs[i], 13f, i == tab ? new Color(0.03f, 0.04f, 0.08f) : With(Color.white, 0.88f), TextAnchor.MiddleCenter, i == tab);
             int to = i;
             if (Hit(r)) todo = () => tab = to;
@@ -365,7 +365,7 @@ public class GillaModMenu : MonoBehaviour
     private void Press(int across, string text, Action act, bool lit = false)
     {
         Rect r = Cell(across);
-        Fill(r, lit ? With(Accent, 0.9f) : With(Color.white, 0.11f), 9f);
+        Fill(r, lit ? With(Accent, 0.95f) : With(Color.white, 0.06f), 9f);
         Write(r, text, text.Length > 15 && across > 2 ? 11f : 13f, lit ? new Color(0.03f, 0.04f, 0.08f) : Color.white, TextAnchor.MiddleCenter, lit);
         if (Hit(r)) todo = act;
     }
@@ -373,7 +373,7 @@ public class GillaModMenu : MonoBehaviour
     private void Switch(int across, string text, bool on, Action<bool> set)
     {
         Rect r = Cell(across);
-        Fill(r, With(Color.white, on ? 0.17f : 0.09f), 9f);
+        Fill(r, With(Color.white, on ? 0.1f : 0.05f), 9f);
         Write(new Rect(r.x + 11f * unit, r.y, r.width - 56f * unit, r.height), text, 13f, Color.white, TextAnchor.MiddleLeft, false);
         Rect track = new Rect(r.xMax - 44f * unit, r.center.y - 9f * unit, 34f * unit, 18f * unit);
         Fill(track, on ? Accent : With(Color.white, 0.22f), 9f);
@@ -574,7 +574,7 @@ public class GillaModMenu : MonoBehaviour
 
     private void StyleTab()
     {
-        Title("Colour");
+        Title("Color");
         for (int i = 0; i < Themes.Length; i++)
         {
             Rect r = Cell(6);

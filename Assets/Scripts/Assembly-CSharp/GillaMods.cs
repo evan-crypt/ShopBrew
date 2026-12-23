@@ -18,6 +18,22 @@ public class GillaMods : MonoBehaviour
         public GameObject prefab;
         public MonsterCatalog.Entry monster;
         public int number;
+        private float wide;
+
+        public float Wide
+        {
+            get
+            {
+                if (wide > 0f) return wide;
+                wide = 0.12f;
+                if (monster != null) return wide = 0.8f;
+                foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (f.sharedMesh != null) wide = Mathf.Max(wide, Vector3.Scale(f.sharedMesh.bounds.extents, f.transform.lossyScale).magnitude);
+                }
+                return wide = Mathf.Min(wide, 2f);
+            }
+        }
     }
 
     private const int Solid = -1797;
@@ -401,18 +417,20 @@ public class GillaMods : MonoBehaviour
         Transform head = Head;
         if (head == null || picked == null) return;
         Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-        float far = picked.monster != null ? 4f : 1.4f;
-        if (Physics.Raycast(head.position, flat, out RaycastHit wall, far, Solid, QueryTriggerInteraction.Ignore)) far = Mathf.Max(0.5f, wall.distance - 0.4f);
+        float wide = picked.Wide;
+        float far = 1.2f + wide * (spawnMany > 1 ? 3f + Mathf.Sqrt(spawnMany) : 1.5f);
+        if (Physics.Raycast(head.position, flat, out RaycastHit wall, far, Solid, QueryTriggerInteraction.Ignore)) far = Mathf.Max(0.8f, wall.distance - wide);
         Vector3 at = head.position + flat * far;
-        for (int i = 0; i < spawnMany; i++) Put(picked, Ground(picked, at + Spread(i)), Quaternion.LookRotation(-flat));
+        for (int i = 0; i < spawnMany; i++) Put(picked, Ground(picked, at + Spread(i, wide)), Quaternion.LookRotation(-flat));
         Say("Spawned " + (spawnMany > 1 ? spawnMany + " x " : "") + picked.name);
     }
 
-    private static Vector3 Spread(int i)
+    private static Vector3 Spread(int i, float wide)
     {
         if (i == 0) return Vector3.zero;
         float a = i * 2.4f;
-        return new Vector3(Mathf.Cos(a), 0.15f * i, Mathf.Sin(a)) * (0.35f * Mathf.Sqrt(i));
+        float far = Mathf.Max(0.3f, wide * 1.9f) * Mathf.Sqrt(i);
+        return new Vector3(Mathf.Cos(a) * far, wide * 0.4f, Mathf.Sin(a) * far);
     }
 
     private static Vector3 Ground(Thing thing, Vector3 at)
@@ -548,7 +566,7 @@ public class GillaMods : MonoBehaviour
                 Vector3 out1 = hit ? at.normal : -ray.direction;
                 Vector3 flat = Vector3.ProjectOnPlane(-ray.direction, Vector3.up);
                 Quaternion face = flat.sqrMagnitude > 0.001f ? Quaternion.LookRotation(flat) : Quaternion.identity;
-                for (int i = 0; i < spawnMany; i++) Put(picked, point + out1 * 0.3f + Spread(i), face);
+                for (int i = 0; i < spawnMany; i++) Put(picked, Ground(picked, point + out1 * (picked.Wide + 0.05f) + Spread(i, picked.Wide)), face);
                 break;
             case Gun.Dynamite:
                 Thing stick = things.Find(t => t.name == "Dynamite");
@@ -741,6 +759,41 @@ public class GillaMods : MonoBehaviour
         Got(Do.Size, Vector3.right);
         Say("Everything's off");
     }
+
+#if GILLA_MODTEST
+    // Two browsers use this
+    public void Test(string line)
+    {
+        string[] p = line.Split(' ');
+        float n = p.Length > 1 && float.TryParse(p[1], out float v) ? v : 0f;
+        List<NetworkApe> others = Others();
+        if (others.Count > 0 && target.IsNone) target = others[0].Object.StateAuthority;
+        switch (p[0])
+        {
+            case "spawn": picked = things.Find(t => t.name.ToLowerInvariant() == line.Substring(6)); SpawnFront(); break;
+            case "launch": Tell(Do.Launch, Vector3.up * n, "Launched"); break;
+            case "size": Tell(Do.Size, Vector3.right * n, "Sized"); break;
+            case "mysize": SetSize(n); break;
+            case "bring": Bring(); break;
+            case "paint": Tell(Do.Paint, new Vector3(1f, 0f, 0f), "Painted"); break;
+            case "orbit": SetOrbit(n > 0f); break;
+            case "room": MoveRoom((NetworkBootstrap.Lobby)(int)n); break;
+            case "mode": Panel(GillaModeRound.AskMode, (byte)n, "Mode"); break;
+            case "start": Panel(GillaModeRound.AskStart, 1, "Start"); break;
+            case "clear": ClearMine(); break;
+            case "party": Party(Fx.Confetti); break;
+        }
+        NetworkBootstrap boot = NetworkBootstrap.Instance;
+        GillaModeRound round = GillaModeRound.Current;
+        Rig rig = Rig.Instance;
+        Color fur = boot.localColor != null ? boot.localColor.furColor : Color.clear;
+        Debug.Log("[ModTest] " + line + " | room " + boot.RoomLabel + " kind " + boot.Kind + " others " + others.Count
+            + " | props " + GillaSandboxProp.All.Count + " items " + GillaItem.All.Count + " dummies " + GillaDummy.All.Count + " monsters " + MonsterBrain.All.Count
+            + " | me " + (rig != null ? rig.transform.position.ToString("0.0") : "?") + " size " + MonsterPlayer.ApeSize.ToString("0.00") + " fur " + fur.ToString()
+            + (others.Count > 0 ? " | them " + others[0].head.position.ToString("0.0") + " size " + others[0].SizeNow.ToString("0.00") : "")
+            + " | round " + (round != null && round.Live ? round.Phase + " mode " + round.Mode + " next " + round.NextMode : "none") + " | " + Said);
+    }
+#endif
 
     private void Update()
     {
