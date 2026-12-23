@@ -22,7 +22,7 @@ public static class GillaBuild
     public const string PcOutput = "Build/pc/Gilla.exe";
     public const string PhoneOutput = "Build/phone/gilla";
     public const string IosOutput = "Build/ios";
-    private const int IosTextures = 1024;
+    private const int IosTextures = 512;
     private const int WebTextures = 512;
     private const int PhoneTextures = 256;
     private const int PartSize = 40 << 20;
