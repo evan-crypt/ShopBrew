@@ -3,11 +3,10 @@ name: Build iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['.github/workflows/ios.yml', 'ios-export.txt']
+    paths: ['ios-export/**']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: ios
 
@@ -15,13 +14,11 @@ jobs:
   ipa:
     runs-on: macos-26-intel
     timeout-minutes: 180
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ios-export.txt
+            ios-export
             CREDITS.md
           sparse-checkout-cone-mode: false
 
@@ -35,10 +32,8 @@ jobs:
 
       - name: Get the Xcode project
         run: |
-          tag=$(tr -d '[:space:]' < ios-export.txt)
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'xcode.tar.gz.*' --dir parts
-          cat parts/xcode.tar.gz.* | tar xz
-          rm -rf parts
+          cat ios-export/part.* | xz -dc | tar xf -
+          rm -rf ios-export
           find ios -name '*.sh' -exec chmod +x {} +
           find ios/Il2CppOutputProject -type f \( -name il2cpp -o -name bee_backend -o -name UnityLinker \) -exec chmod +x {} + || true
           df -h .
