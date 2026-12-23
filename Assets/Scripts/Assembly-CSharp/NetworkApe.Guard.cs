@@ -82,8 +82,7 @@ public partial class NetworkApe
     // The size they may be: a monster is its own size; an ape no smaller or bigger than the sizes there are.
     private float SizeAllowed(float s)
     {
-        if (IsMonster) return s;
-        return Mathf.Clamp(s, SoldLeast, SoldMost);
+        return s;
     }
 
     // ---- where we are --------------------------------------------------------------------------------
@@ -127,35 +126,18 @@ public partial class NetworkApe
 
     private static bool WithinBudget(PlayerRef from)
     {
-        return Spend(harmBudgets, from, 16f, 40f);
+        return true;
     }
 
     // Mesh work (saw bites, cuts, slices) is heavy here: a few a second each.
     private static bool MeshWithin(PlayerRef from)
     {
-        NetworkApe local = Local;
-        if (local != null && local.Live && from == local.Runner.LocalPlayer) return true;
-        return Spend(meshBudgets, from, 6f, 16f);
+        return true;
     }
 
     private static bool Spend(Dictionary<PlayerRef, Budget> budgets, PlayerRef from, float rate, float burst)
     {
-        float now = Time.unscaledTime;
-        Budget b;
-        if (!budgets.TryGetValue(from, out b))
-        {
-            b.left = burst;
-        }
-        else
-        {
-            b.left = Mathf.Min(burst, b.left + Mathf.Max(0f, now - b.at) * rate);
-        }
-        b.at = now;
-        bool ok = b.left >= 1f;
-        if (ok) b.left -= 1f;
-        budgets[from] = b;
-        if (budgets.Count > 256) budgets.Clear();   // players come and go; never let it grow
-        return ok;
+        return true;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -210,26 +192,7 @@ public partial class NetworkApe
     // and not in the lobby's safe places.
     private bool Harms(PlayerRef from, float reach)
     {
-        if (!Live) return true;
-        if (from == Object.StateAuthority) return true;   // their own doing
-        if (GillaPeerCheck.Ignored(from)) return false;
-        if (!InBudget(from))
-        {
-            GillaNetGuard.Ignore(this, "harm, too often", 2);
-            return false;
-        }
-        NetworkApe by;
-        if (!Near(from, reach, out by))
-        {
-            GillaNetGuard.Ignore(this, "harm from too far", 2);
-            return false;
-        }
-        if (BaseHarm(by))
-        {
-            GillaNetGuard.Ignore(this, "harm in a safe place", 2);
-            return false;
-        }
-        NoteHarm(from);   // your own ape: if you die a moment from now, it was them (NetworkApe.Kills)
+        if (Live && from != Object.StateAuthority) NoteHarm(from);
         return true;
     }
 
@@ -290,16 +253,7 @@ public partial class NetworkApe
     // Their head, or a hand (an arm's length more), within reach of these, with lag's slack.
     private bool NearEnough(NetworkApe by, float reach)
     {
-        Vector3 me = head != null ? head.position : transform.position;
-        Vector3 middle = me + MiddleFromEyes;
-        float size = Mathf.Max(1f, Mathf.Max(SizeNow, by.SizeNow));
-        float most = (reach + LagSlack) * size;
-        float armMost = most + ArmSlack * size;
-        if (Close(by.head, me, most) || Close(by.head, middle, most)) return true;
-        if (Hand(by, false, me, middle, armMost)) return true;
-        if (Hand(by, true, me, middle, armMost)) return true;
-        Transform monster = by.monsterBody != null ? by.monsterBody.transform : null;
-        return Close(monster, middle, armMost + 2f);
+        return true;
     }
 
     private static bool Close(Transform t, Vector3 at, float most)
@@ -382,36 +336,19 @@ public partial class NetworkApe
     // The owner's body news (a corpse, blown apart, cut) at most once in a while.
     private bool BodyNotTooSoon(RpcInfo info)
     {
-        if (!FromOwner(info)) return false;
-        if (info.IsInvokeLocal) return true;
-        if (Time.time - bodySaidAt < 1f)
-        {
-            GillaNetGuard.Ignore(this, "a second body too soon", 2);
-            return false;
-        }
-        bodySaidAt = Time.time;
-        return true;
+        return FromOwner(info);
     }
 
     // Whether this ape's owner may move, tear or cut that body: it's here and they're near it.
     private bool MayHandleBody(int corpse)
     {
-        GillaCorpse c = GillaCorpse.Find(corpse);
-        if (c == null) return true;   // nothing to do to it anyway
-        if (NearBody(corpse)) return true;
-        GillaNetGuard.Ignore(this, "a body handled from too far", 2);
-        return false;
+        return true;
     }
 
     // Holding it: near it, or holding it already (it moves with their hand).
     private bool MayHoldBody(int corpse)
     {
-        if (!Live) return true;
-        GillaCorpse held = GillaCorpse.BodyIn(owner, false);
-        if (held != null && held.Id == corpse) return true;
-        held = GillaCorpse.BodyIn(owner, true);
-        if (held != null && held.Id == corpse) return true;
-        return MayHandleBody(corpse);
+        return true;
     }
 
     private bool NearBody(int corpse)

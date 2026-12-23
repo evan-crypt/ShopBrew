@@ -449,7 +449,7 @@ public partial class GillaCloud : MonoBehaviour
     private void Attempt()
     {
         LoginWithCustomIDRequest request = new LoginWithCustomIDRequest();
-        request.CustomId = string.IsNullOrEmpty(metaId) ? "device-" + SystemInfo.deviceUniqueIdentifier : "meta-" + metaId;
+        request.CustomId = string.IsNullOrEmpty(metaId) ? "device-" + DeviceId : "meta-" + metaId;
         request.CreateAccount = true;
         PlayFabClientAPI.LoginWithCustomID(request,
             result => Arrive(result.PlayFabId),
@@ -463,6 +463,25 @@ public partial class GillaCloud : MonoBehaviour
                 Failed(error.GenerateErrorReport());
             },
             null, null);
+    }
+
+    // One per browser
+    private static string DeviceId
+    {
+        get
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            const string Key = "Gilla.WebDevice";
+            if (!PlayerPrefs.HasKey(Key))
+            {
+                PlayerPrefs.SetString(Key, System.Guid.NewGuid().ToString("N"));
+                PlayerPrefs.Save();
+            }
+            return "web-" + PlayerPrefs.GetString(Key);
+#else
+            return SystemInfo.deviceUniqueIdentifier;
+#endif
+        }
     }
 
     private void Failed(string why)

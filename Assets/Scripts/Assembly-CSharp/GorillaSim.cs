@@ -153,6 +153,7 @@ public class GorillaSim : MonoBehaviour
             return;
         }
         active = true;
+        Me = this;
         DesktopOn = true;
         GorillaPlayer.steppedByDesktop = true;
         // The first idle lift that was saved into the scene left the hands under the floor: use the corrected one.
@@ -373,34 +374,37 @@ public class GorillaSim : MonoBehaviour
 
     private void HandleToggles()
     {
-        if (Keyboard.current.fKey.wasPressedThisFrame)
-        {
-            isFlying = !isFlying;
-            if (isFlying)
-            {
-                playerRigidbody.linearVelocity = Vector3.zero;   // before going kinematic (no velocity on a kinematic body)
-                playerRigidbody.isKinematic = true;
-                playerRigidbody.useGravity = false;
-                currentFlyVelocity = Vector3.zero;
-                if (!noclip) { noclip = true; ToggleNoClip(true); }
-                FreezeHandsAtRest();
-            }
-            else
-            {
-                playerRigidbody.isKinematic = false;
-                playerRigidbody.useGravity = true;
-                if (noclip) { noclip = false; ToggleNoClip(false); }
-            }
-        }
+        if (Keyboard.current.fKey.wasPressedThisFrame) SetFly(!isFlying);
+        if (Keyboard.current.nKey.wasPressedThisFrame && (isFlying || noclip)) SetNoclip(!noclip);
+    }
 
-        if (Keyboard.current.nKey.wasPressedThisFrame)
+    public static GorillaSim Me { get; private set; }
+
+    public void SetFly(bool on)
+    {
+        if (isFlying == on || playerRigidbody == null) return;
+        isFlying = on;
+        if (on)
         {
-            if (isFlying || noclip)
-            {
-                noclip = !noclip;
-                ToggleNoClip(noclip);
-            }
+            playerRigidbody.linearVelocity = Vector3.zero;   // before going kinematic (no velocity on a kinematic body)
+            playerRigidbody.isKinematic = true;
+            playerRigidbody.useGravity = false;
+            currentFlyVelocity = Vector3.zero;
+            FreezeHandsAtRest();
         }
+        else
+        {
+            playerRigidbody.isKinematic = false;
+            playerRigidbody.useGravity = true;
+        }
+        SetNoclip(on);
+    }
+
+    public void SetNoclip(bool on)
+    {
+        if (noclip == on) return;
+        noclip = on;
+        ToggleNoClip(on);
     }
 
     private void ToggleNoClip(bool state)

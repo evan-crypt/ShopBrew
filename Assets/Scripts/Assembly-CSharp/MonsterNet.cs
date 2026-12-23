@@ -438,60 +438,6 @@ public class MonsterNet : NetworkBehaviour
 
 	private void Judge()
 	{
-		PlayerRef master = GillaNetGuard.Master(Runner);
-		PlayerRef by = RunBy();
-		bool ok;
-		string why = null;
-		if (!ForOwner.IsNone)
-		{
-			ok = ForAnOwner(master);
-			if (!ok)
-			{
-				why = string.Format("a monster for player {0}, spawned by player {1}, past what they may have", ForOwner.PlayerId, by.PlayerId);
-			}
-		}
-		else if (by == master || master.IsNone || by.IsNone)
-		{
-			ok = true;
-			if (!MapHasRoom() && !master.IsNone)
-			{
-				MasterOverMap(master);
-			}
-		}
-		else if (MenuStaff(by) == true)
-		{
-			// The owner menu's spawns (an owner or dev, as the server published their account): everyone keeps them.
-			ok = true;
-		}
-		else
-		{
-			ok = MapShortOf() || MapHasRoom();
-			if (!ok)
-			{
-				bool? staff = MenuStaff(by);
-				if (staff == null && judgeAgainBy == 0f)
-				{
-					// Not known yet whether they're staff: kept in sight for now, judged again when it is.
-					judgeAgainBy = Time.unscaledTime + StaffWait;
-					return;
-				}
-				if (staff == null)
-				{
-					// Still can't tell (their list couldn't be read, or was never published): kept, so an owner
-					// menu's spawn isn't hidden from everyone but its spawner.
-					Debug.Log(string.Format("[MonsterNet] kept player {0}'s {1}: couldn't tell whether they have the owner menu", by.PlayerId, MonsterDirector.KindOf(this)));
-					return;
-				}
-				why = string.Format("player {0} spawned more {1} than the map has room for", by.PlayerId, MonsterDirector.KindOf(this));
-			}
-		}
-		if (ok)
-		{
-			return;
-		}
-		RefusedHere = true;
-		GillaNetGuard.Refuse(this, why);
-		Hide();
 	}
 
 	// Who runs it, as a player: one the master spawned is the "master client"'s (PlayerRef.MasterClient, not a

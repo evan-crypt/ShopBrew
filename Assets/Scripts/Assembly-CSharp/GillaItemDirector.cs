@@ -243,7 +243,7 @@ public class GillaItemDirector : MonoBehaviour
             Spot spot = spots[i];
             Vector3 at = spot.at;
             GillaItem found = null;
-            foreach (GillaItem item in GillaItem.All)
+            foreach (GillaItem item in GillaItem.All.ToArray())
             {
                 if (!item.keeps && !item.Gone /* ? */)
                 {
@@ -275,6 +275,7 @@ public class GillaItemDirector : MonoBehaviour
                 }
                 if (spotRefill <= Time.time - spotGone[i])
                 {
+                    spotGone[i] = Time.time;
                     Make(runner, spots[i].kind, at);
                 }
             }

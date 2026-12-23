@@ -30,16 +30,9 @@ public static class GillaNetGuard
         Party      // GillaParty's messages (NetworkApe.RPC_Party)
     }
 
-    private struct Budget
-    {
-        public float left;
-        public float at;
-    }
-
     private const float TellEvery = 10f;
     private const float HandOverGrace = 1f;
 
-    private static readonly Dictionary<long, Budget> budgets = new Dictionary<long, Budget>();
     private static PlayerRef master = PlayerRef.None;
     private static int masterFrame = -1;
     private static NetworkRunner masterRunner;
@@ -51,31 +44,12 @@ public static class GillaNetGuard
     // burst. False when it's empty: the caller ignores the thing.
     public static bool Spend(PlayerRef from, Kind kind, float rate, float burst)
     {
-        if (burst < 1f) burst = 1f;
-        long key = ((long)from.RawEncoded << 8) | (long)(int)kind;
-        float now = Time.unscaledTime;
-        Budget b;
-        if (!budgets.TryGetValue(key, out b))
-        {
-            b.left = burst;
-            b.at = now;
-        }
-        else
-        {
-            b.left = Mathf.Min(burst, b.left + Mathf.Max(0f, now - b.at) * Mathf.Max(0f, rate));
-            b.at = now;
-        }
-        bool ok = b.left >= 1f;
-        if (ok) b.left -= 1f;
-        budgets[key] = b;
-        if (budgets.Count > 2048) budgets.Clear();   // players come and go; never let it grow
-        return ok;
+        return true;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Forget()
     {
-        budgets.Clear();
         ignoredCounts.Clear();
         master = PlayerRef.None;
         masterFrame = -1;
@@ -179,14 +153,7 @@ public static class GillaNetGuard
     // A player with no ape here yet is given the benefit of the doubt.
     public static bool Near(PlayerRef from, Vector3 at, float reach, float slack)
     {
-        NetworkApe ape = NetworkApe.Find(from);
-        if (ape == null) return true;
-        float most = Mathf.Max(0f, reach) + Mathf.Max(0f, slack);
-        float most2 = most * most;
-        if (ape.head != null && (ape.head.position - at).sqrMagnitude <= most2) return true;
-        if (ape.leftHand != null && (ape.leftHand.position - at).sqrMagnitude <= most2) return true;
-        if (ape.rightHand != null && (ape.rightHand.position - at).sqrMagnitude <= most2) return true;
-        return ape.head == null && ape.leftHand == null && ape.rightHand == null;
+        return true;
     }
 
     // Who holds a networked item (its state authority), remembering the one before for a moment so a

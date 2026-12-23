@@ -48,7 +48,7 @@ public partial class NetworkBootstrap : MonoBehaviour
     public NetworkObject apePrefab;
     [Tooltip("What every room's name starts with: this, the version, the kind of lobby and the code.")]
     public string roomName = "Gilla";
-    public const int NetVersion = 82;   // v82 build 487427 (Christmas update: SKEWER, Christmas state and saw cuts changed what goes over the network, so v70 rooms stay apart)
+    public const int NetVersion = 83;   // v82 build 487427 (Christmas update: SKEWER, Christmas state and saw cuts changed what goes over the network, so v70 rooms stay apart)
     public const int PublicCodeLength = 5;
     public const string CodeChars = "BCDFGHJKLMNPQRSTVWXZ23456789";
     public static int TestRoomSize;

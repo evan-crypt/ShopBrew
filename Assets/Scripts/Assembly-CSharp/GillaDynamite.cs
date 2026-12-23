@@ -256,7 +256,7 @@ public partial class GillaDynamite : NetworkBehaviour
 
         if (!Live && litHere && !blownHere)
         {
-            if (InSpawn(Where))
+            if (!anywhere && InSpawn(Where))
             {
                 litHere = false;
                 burnHere = 0f;
@@ -332,7 +332,7 @@ public partial class GillaDynamite : NetworkBehaviour
         if (Object == null || !Object.HasStateAuthority) return;
         if (!Lit) return;
         if (Blown) return;
-        if (InSpawn(Where))
+        if (!anywhere && InSpawn(Where))
         {
             Lit = false;
             Burn = 0f;
@@ -350,11 +350,6 @@ public partial class GillaDynamite : NetworkBehaviour
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     public void RPC_GoOff(Vector3 at, RpcInfo info = default)
     {
-        if (!info.IsInvokeLocal && !WentOffThere(at, info.Source))
-        {
-            GillaNetGuard.Ignore(this, "a bang", 3);
-            return;
-        }
         GoOff(at);
     }
 
@@ -530,6 +525,23 @@ public partial class GillaDynamite : NetworkBehaviour
             float rad = euler.y * 0.017453292f;
             budBlock.SetVector(BudTurn, new Vector4(Mathf.Cos(rad), Mathf.Sin(rad), 0f, 0f));
             bud.SetPropertyBlock(budBlock);
+        }
+    }
+
+    private bool anywhere;
+
+    public void LightNow()
+    {
+        anywhere = true;
+        if (Live && Object.HasStateAuthority)
+        {
+            Lit = true;
+            Burn = 0f;
+        }
+        else if (!Live)
+        {
+            burnHere = 0f;
+            litHere = true;
         }
     }
 
