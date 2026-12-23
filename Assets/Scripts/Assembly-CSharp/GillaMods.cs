@@ -129,6 +129,10 @@ public class GillaMods : MonoBehaviour
         Rig rig = Rig.Instance;
         MonsterPlayer body = MonsterPlayer.Local;
         KillCam cam = KillCam.Local;
+#if GILLA_MODTEST
+        Debug.Log("[ModTest] got " + what + " " + with + " kinematic " + (rig != null && rig.GetComponent<Rigidbody>().isKinematic) + " busy " + (cam != null && cam.Busy) + " monster " + MonsterPlayer.Current);
+        if (Me != null) Me.StartCoroutine(Me.TestWatch(what));
+#endif
         switch (what)
         {
             case Do.Launch:
@@ -152,7 +156,12 @@ public class GillaMods : MonoBehaviour
                 break;
             case Do.Lobby:
                 NetworkBootstrap boot = NetworkBootstrap.Instance;
-                if (boot != null && with.x >= 0f && with.x <= 3f) boot.JoinLobby((NetworkBootstrap.Lobby)(int)with.x, ((int)with.y).ToString());
+                if (boot == null || with.x < 0f || with.x > 3f) break;
+                NetworkBootstrap.Lobby to = (NetworkBootstrap.Lobby)(int)with.x;
+                if (MonsterPlayer.IsMonster && body != null) body.Become(0);
+                if (GillaModeButton.Arrival(to, out Transform door) && door != null) GillaTeleport.To(door.position, door.forward);
+                else if (to == NetworkBootstrap.Lobby.Regular && cam != null) cam.SendHome();
+                boot.JoinLobby(to, ((int)with.y).ToString());
                 break;
             case Do.Freeze:
                 if (rig == null) break;
@@ -571,7 +580,7 @@ public class GillaMods : MonoBehaviour
             case Gun.Dynamite:
                 Thing stick = things.Find(t => t.name == "Dynamite");
                 GameObject lit = Put(stick, point + (hit ? at.normal : Vector3.up) * 0.2f, Quaternion.identity);
-                if (lit != null && lit.TryGetComponent(out GillaDynamite d)) d.LightForTest();
+                if (lit != null && lit.TryGetComponent(out GillaDynamite d)) d.LightNow();
                 break;
             case Gun.Delete:
                 if (thing != null) Drop(thing);
@@ -804,6 +813,19 @@ public class GillaMods : MonoBehaviour
             + " master " + (boot.Runner != null && boot.Runner.IsRunning && boot.Runner.IsSharedModeMasterClient) + " settled " + boot.Settled + " current " + (round != null)
             + " vote " + (GillaMapVote.Instance != null && GillaMapVote.Instance.isActiveAndEnabled) + " monster " + MonsterPlayer.Current + " down " + (cam != null && cam.Busy)
             + " gravity " + Physics.gravity.y.ToString("0.0") + " fps " + (1f / Time.smoothDeltaTime).ToString("0") + " | " + items + " | " + Said);
+    }
+
+    private System.Collections.IEnumerator TestWatch(Do what)
+    {
+        string path = "";
+        bool down = false;
+        for (float till = Time.time + 2.5f; Time.time < till;)
+        {
+            yield return null;
+            down |= KillCam.Local != null && KillCam.Local.Knocked;
+            if (Rig.Instance != null) path += Rig.Instance.transform.position.y.ToString("0.0") + " ";
+        }
+        Debug.Log("[ModTest] after " + what + " heights " + path + "knocked " + down);
     }
 
     private System.Collections.IEnumerator TestShot(Gun g)

@@ -17,6 +17,7 @@ async function open(name) {
     const x = m.text().trim();
     if (/map frame 1 /.test(x)) me.map = true;
     if (/\[Network\] joined/.test(x)) me.joined = x;
+    if (/dropped you/.test(x)) me.joined = '';
     const key = x.slice(0, 60);
     if (/ModTest/.test(x) || (seen[name + key] = (seen[name + key] || 0) + 1) <= 3) say(name, x.slice(0, 900));
   });
@@ -47,9 +48,11 @@ async function open(name) {
   const both = async line => { say('---', line); await a.send(line); await wait(7000); await b.send('look'); await wait(2500); };
   await a.send('look'); await b.send('look'); await wait(3000);
   const quick = async (line, ms) => { say('---', line); await a.send(line); await wait(ms || 2000); await b.send('look'); await wait(1500); };
+  await a.until(() => a.joined, 40); await b.until(() => b.joined, 40); await wait(8000);
   await quick('spawn crate', 4000);
   await quick('shoot 1', 4000);
-  await quick('shoot 5', 4000);
+  await quick('shoot 5', 1500);
+  await b.shot('hole');
   await quick('shoot 6', 6000);
   await quick('tell 0 0 14 0', 900);
   await wait(4000);

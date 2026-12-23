@@ -528,6 +528,20 @@ public partial class GillaDynamite : NetworkBehaviour
         }
     }
 
+    public void LightNow()
+    {
+        if (Live && Object.HasStateAuthority)
+        {
+            Lit = true;
+            Burn = 0f;
+        }
+        else if (!Live)
+        {
+            burnHere = 0f;
+            litHere = true;
+        }
+    }
+
     public void LightForTest()
     {
         Light();
