@@ -782,16 +782,40 @@ public class GillaMods : MonoBehaviour
             case "start": Panel(GillaModeRound.AskStart, 1, "Start"); break;
             case "clear": ClearMine(); break;
             case "party": Party(Fx.Confetti); break;
+            case "tell": Tell((Do)(int)n, new Vector3(float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4])), "Told"); break;
+            case "end": Panel(GillaModeRound.AskEnd, (byte)n, "End"); break;
+            case "me": PickMe(); break;
+            case "shoot": StartCoroutine(TestShot((Gun)(int)n)); break;
         }
         NetworkBootstrap boot = NetworkBootstrap.Instance;
         GillaModeRound round = GillaModeRound.Current;
         Rig rig = Rig.Instance;
         Color fur = boot.localColor != null ? boot.localColor.furColor : Color.clear;
+        Dictionary<string, int> kinds = new Dictionary<string, int>();
+        foreach (GillaItem i in GillaItem.All) kinds[i.name] = kinds.TryGetValue(i.name, out int c) ? c + 1 : 1;
+        string items = "";
+        foreach (var k in kinds) items += k.Key + "=" + k.Value + ",";
+        KillCam cam = KillCam.Local;
         Debug.Log("[ModTest] " + line + " | room " + boot.RoomLabel + " kind " + boot.Kind + " others " + others.Count
             + " | props " + GillaSandboxProp.All.Count + " items " + GillaItem.All.Count + " dummies " + GillaDummy.All.Count + " monsters " + MonsterBrain.All.Count
             + " | me " + (rig != null ? rig.transform.position.ToString("0.0") : "?") + " size " + MonsterPlayer.ApeSize.ToString("0.00") + " fur " + fur.ToString()
             + (others.Count > 0 ? " | them " + others[0].head.position.ToString("0.0") + " size " + others[0].SizeNow.ToString("0.00") : "")
-            + " | round " + (round != null && round.Live ? round.Phase + " mode " + round.Mode + " next " + round.NextMode : "none") + " | " + Said);
+            + " | round " + (round != null && round.Live ? round.Phase + " mode " + round.Mode + " next " + round.NextMode : "none")
+            + " master " + (boot.Runner != null && boot.Runner.IsRunning && boot.Runner.IsSharedModeMasterClient) + " settled " + boot.Settled + " current " + (round != null)
+            + " vote " + (GillaMapVote.Instance != null && GillaMapVote.Instance.isActiveAndEnabled) + " monster " + MonsterPlayer.Current + " down " + (cam != null && cam.Busy)
+            + " gravity " + Physics.gravity.y.ToString("0.0") + " fps " + (1f / Time.smoothDeltaTime).ToString("0") + " | " + items + " | " + Said);
+    }
+
+    private System.Collections.IEnumerator TestShot(Gun g)
+    {
+        gun = g;
+        Firing = false;
+        yield return null;
+        Firing = true;
+        yield return null;
+        yield return null;
+        Firing = false;
+        gun = Gun.None;
     }
 #endif
 
