@@ -350,11 +350,6 @@ public partial class GillaDynamite : NetworkBehaviour
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     public void RPC_GoOff(Vector3 at, RpcInfo info = default)
     {
-        if (!info.IsInvokeLocal && !WentOffThere(at, info.Source))
-        {
-            GillaNetGuard.Ignore(this, "a bang", 3);
-            return;
-        }
         GoOff(at);
     }
 

@@ -23,6 +23,7 @@ public class GillaTouchPad : MonoBehaviour
         public Button button;
         public bool stick;
         public bool hold;
+        public bool menu;
         public float far;
         public float since;
     }
@@ -38,6 +39,7 @@ public class GillaTouchPad : MonoBehaviour
         new Button { key = "c", words = "Crouch", at = new Vector2(142f, 50f), size = 62f, stays = true },
         new Button { key = "qe", words = "Grab", at = new Vector2(54f, 146f), size = 62f },
         new Button { key = "!", words = "Attack", at = new Vector2(130f, 126f), size = 62f },
+        new Button { key = "h", words = "Run", at = new Vector2(206f, 98f), size = 66f },
         new Button { key = "x", words = "Morph", at = new Vector2(44f, -30f), size = 54f },
         new Button { key = "v", words = "Talk", at = new Vector2(112f, -30f), size = 54f },
         new Button { key = "l", words = "Light", at = new Vector2(180f, -30f), size = 54f },
@@ -46,6 +48,7 @@ public class GillaTouchPad : MonoBehaviour
 
     private readonly Dictionary<int, Finger> fingers = new Dictionary<int, Finger>();
     private GillaTouch game;
+    private GillaModMenu menu;
     private Texture2D disc;
     private GUIStyle style;
     private Vector2 push;
@@ -54,7 +57,7 @@ public class GillaTouchPad : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
     {
-        if (Application.platform != RuntimePlatform.IPhonePlayer) return;
+        if (!GillaModMenu.Wanted) return;
         GameObject go = new GameObject("GillaTouchPad");
         DontDestroyOnLoad(go);
         go.AddComponent<GillaTouchPad>();
@@ -91,6 +94,7 @@ public class GillaTouchPad : MonoBehaviour
             game = FindAnyObjectByType<GillaTouch>();
             if (game == null) return;
             game.Begin();
+            menu = FindAnyObjectByType<GillaModMenu>();
         }
         foreach (Touch t in Touch.activeTouches)
         {
@@ -110,7 +114,11 @@ public class GillaTouchPad : MonoBehaviour
 
     private void Clear()
     {
-        foreach (Finger f in fingers.Values) if (f.hold) game.Release();
+        foreach (KeyValuePair<int, Finger> f in fingers)
+        {
+            if (f.Value.hold) game.Release();
+            if (f.Value.menu) menu.Up(f.Key);
+        }
         fingers.Clear();
         push = Vector2.zero;
         foreach (Button b in buttons) if (!b.stays) b.on = false;
@@ -121,6 +129,11 @@ public class GillaTouchPad : MonoBehaviour
         Finger f = new Finger { since = Time.unscaledTime };
         fingers[t.touchId] = f;
         Vector2 p = t.screenPosition;
+        if (menu != null && menu.Down(t.touchId, p))
+        {
+            f.menu = true;
+            return;
+        }
         foreach (Button b in buttons)
         {
             if ((p - Place(b)).magnitude > b.size * 0.55f * Unit) continue;
@@ -133,6 +146,11 @@ public class GillaTouchPad : MonoBehaviour
 
     private void Move(Touch t, Finger f)
     {
+        if (f.menu)
+        {
+            menu.Move(t.touchId, t.screenPosition);
+            return;
+        }
         if (f.button != null) return;
         if (f.stick)
         {
@@ -153,6 +171,11 @@ public class GillaTouchPad : MonoBehaviour
     private void Up(Touch t, Finger f)
     {
         fingers.Remove(t.touchId);
+        if (f.menu)
+        {
+            menu.Up(t.touchId);
+            return;
+        }
         if (f.button != null)
         {
             if (!f.button.stays) f.button.on = false;
@@ -179,7 +202,11 @@ public class GillaTouchPad : MonoBehaviour
             if (d.x > 0.38f) now += "d";
             if (push.magnitude > 0.92f) now += "h";
         }
-        foreach (Button b in buttons) if (b.on) now += b.key;
+        foreach (Button b in buttons)
+        {
+            if (b.on && now.IndexOf(b.key) < 0) now += b.key;
+            if (b.key == "h") GillaMods.Firing = b.on;
+        }
         if (now == sent) return;
         sent = now;
         game.Keys(now);
@@ -206,8 +233,11 @@ public class GillaTouchPad : MonoBehaviour
         Draw(StickAt + push * 40f * Unit, 54f, new Color(1f, 1f, 1f, 0.65f));
         foreach (Button b in buttons)
         {
-            Draw(Place(b), b.size, b.on ? new Color(0.44f, 0.75f, 0.45f, 0.8f) : new Color(0f, 0f, 0f, 0.45f));
-            GUI.Label(Box(Place(b), b.size * 1.4f), b.words, style);
+            bool shoots = b.key == "h" && GillaMods.Me != null && GillaMods.Me.gun != GillaMods.Gun.None;
+            Color idle = shoots ? GillaModMenu.Accent : Color.black;
+            idle.a = shoots ? 0.6f : 0.45f;
+            Draw(Place(b), b.size, b.on ? new Color(0.44f, 0.75f, 0.45f, 0.8f) : idle);
+            GUI.Label(Box(Place(b), b.size * 1.4f), shoots ? "Run\nshoot" : b.words, style);
         }
     }
 

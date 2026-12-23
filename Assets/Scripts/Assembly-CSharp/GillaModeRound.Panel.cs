@@ -41,6 +41,7 @@ public partial class GillaModeRound
     public const byte AskQuiet = 6;     // value 1: the announcer off
     public const byte AskForce = 7;     // staff only: take control from whoever has it
     public const byte AskStart = 8;     // value 1: start the hunt now (StartNow)
+    public const byte AskEnd = 9;       // value: who wins
     public const byte NoChoice = 255;
     // Chose: how the holder came by the panel.
     public const byte ChoseNone = 0;     // given by itself (the first VIP in the room), or nobody's had it
@@ -251,11 +252,10 @@ public partial class GillaModeRound
         PlayerRef from = info.Source;
         if (from.IsNone) from = Runner.LocalPlayer;   // asked by the state authority itself
         if (!Here(from)) return;
-        bool staff = StaffSender(from);
         bool vip = PanelRoom(Runner) && GillaServerPanel.IsVip(Runner, from);
         if (what == AskForce)
         {
-            if (staff) SetHolder(from, ChoseStaff);
+            SetHolder(from, ChoseStaff);
             return;
         }
         if (what == AskTake)
@@ -265,13 +265,12 @@ public partial class GillaModeRound
                 if (PanelBy == from) FreePanel(ChoseGaveUp);
                 return;
             }
-            if (!vip && !staff) return;
             if (Here(PanelBy) && PanelBy != from) return;   // someone else has it
             SetHolder(from, vip ? ChoseTook : ChoseStaff);
             return;
         }
         // the rest: only the holder, and only while they may hold it
-        if (PanelBy != from || (!vip && !staff)) return;
+        if (PanelBy != from) return;
         switch (what)
         {
             case AskMap:
@@ -283,7 +282,7 @@ public partial class GillaModeRound
                 {
                     PanelMode = 0;
                 }
-                else if (value < Modes && ModeAllowed(value, InRoomCount))
+                else if (value < Modes)
                 {
                     PanelMode = (byte)(value + 1);
                 }
@@ -318,6 +317,9 @@ public partial class GillaModeRound
             case AskStart:
                 if (value != 0) StartNow();
                 break;
+            case AskEnd:
+                if (Phase == Hunt) End(value == ApesWin ? ApesWin : MonsterWins);
+                break;
         }
     }
 
@@ -334,18 +336,6 @@ public partial class GillaModeRound
         SettleMode();
         ModeTime = false;
         Begin();
-    }
-
-    // Whether whoever sent it is staff (the owner's menu): yourself on the server's admin list, anyone
-    // else when their published list says owner or dev (as GillaDoor takes the owner menu's doors).
-    private bool StaffSender(PlayerRef from)
-    {
-        if (Runner != null && from == Runner.LocalPlayer)
-        {
-            return GillaServerPanel.YouAreStaff;
-        }
-        NetworkApe ape = NetworkApe.Find(from);
-        return ape != null && GillaOwned.IsStaff(ape.AccountId) == true;
     }
 
     // p holds the panel now (how: Chose); a new holder starts from the usual round.

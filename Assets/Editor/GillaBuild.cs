@@ -28,6 +28,15 @@ public static class GillaBuild
     private const int PartSize = 40 << 20;
 
     public static bool ForPhone { get; private set; }
+    public static bool ForModTest { get; private set; }
+
+    // Mod menu in a browser
+    public static void ModTest()
+    {
+        ForPhone = ForModTest = true;
+        try { MakeWeb("Build/modtest/gilla", PhoneTextures, WebGLTextureSubtarget.DXT, 4096); }
+        finally { ForPhone = ForModTest = false; }
+    }
 
     [MenuItem("Gilla/Build Web")]
     public static void Web()
@@ -142,6 +151,7 @@ public static class GillaBuild
             target = target,
             targetGroup = group,
             options = BuildOptions.None,
+            extraScriptingDefines = ForModTest ? new[] { "GILLA_MODTEST" } : null,
         });
         BuildSummary s = report.summary;
         Debug.Log("[GillaBuild] result=" + s.result + " errors=" + s.totalErrors + " size=" + (s.totalSize >> 20) + "MB time=" + s.totalTime);

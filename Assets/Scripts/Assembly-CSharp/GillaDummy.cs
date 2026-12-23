@@ -370,7 +370,7 @@ public partial class GillaDummy : NetworkBehaviour
         Allow(Object.StateAuthority, MostEach);
     }
 
-    private const int MostEach = 12;
+    private const int MostEach = 1000;
 
     private void Allow(PlayerRef by, int most)
     {

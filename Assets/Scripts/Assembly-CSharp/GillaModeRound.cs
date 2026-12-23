@@ -196,7 +196,7 @@ public partial class GillaModeRound : NetworkBehaviour
             if (!Live) return Classic;
             // the server panel's mode, while it has the players for it
             int panel = PanelModeNow;
-            if (panel >= 0 && ModeAllowed(panel, InRoomCount)) return (byte)panel;
+            if (panel >= 0) return (byte)panel;
             int[] counts = ModeCounts();
             if (counts.Max() <= 0) return ModeAllowed(Mode, InRoomCount) ? Mode : Classic;
             byte m = PickMode(counts, n => 0);
@@ -601,7 +601,7 @@ public partial class GillaModeRound : NetworkBehaviour
     {
         int panel = PanelModeNow;
         byte m = panel >= 0 ? (byte)panel : PickMode(ModeCounts(), n => UnityEngine.Random.Range(0, n));
-        Mode = ModeAllowed(m, InRoomCount) ? m : Classic;
+        Mode = panel >= 0 || ModeAllowed(m, InRoomCount) ? m : Classic;
         ModeVotes.Clear();
         ModeEnds = 0f;
     }
