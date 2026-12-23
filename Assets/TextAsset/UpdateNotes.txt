@@ -1,0 +1,22 @@
+CHRISTMAS UPDATE
+# BE THE MONSTER
+- Play as SKEWER: hold the trigger and its blades come out. Stab apes and carry them on a blade, swing to chop, pull the blades apart to tear. A stab alone doesn't kill.
+- The Robot's saw keeps cutting for as long as it's in someone, bodies too, and the Robot climbs with its saw out.
+- CRUSH's hammer breaks bodies where it lands, dead ones too, once a swing.
+- The Pickaxe's pick hooks walls better: jump, hook a wall, climb and push off.
+- Bodies can be cut again and again.
+
+# NEW
+- The lobby's dressed for Christmas.
+- A snowy Christmas loading screen.
+- SANDBOX: SKEWER has a stand in the warehouse.
+
+# SHOP
+- SKEWER on the monster stands, or free at level 100.
+- The Santa, Snowman and Elf bundles, reindeer antlers, Rudolph's nose, a penguin hat, a snow globe head, a gingerbread man and more.
+- Christmas things are only on sale at Christmas. Whatever you buy stays yours.
+
+# FIXES
+- No more pink gore.
+- Cosmetic stands animate properly.
+- Smoother on Quest.
