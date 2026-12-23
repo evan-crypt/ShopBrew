@@ -646,7 +646,7 @@ public class GillaServerPanel : MonoBehaviour
         }
         if (!XRSettings.isDeviceActive && Mouse.current != null && Camera.main != null && !GillaFreecam.On)
         {
-            Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = Camera.main.ScreenPointToRay(GillaPc.Pointer);
             Plane plane = new Plane(-st.forward, st.position);
             bool pressed = Mouse.current.leftButton.isPressed;
             float enter;

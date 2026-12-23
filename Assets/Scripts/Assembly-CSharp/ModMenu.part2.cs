@@ -41,7 +41,7 @@ public partial class ModMenu : MonoBehaviour
             }
 
             Page p = AddPage("MOVEMENT");
-            Toggle(p, "FLY  (RIGHT TRIGGER)", BuildPages_b__147_0, BuildPages_b__147_1);
+            Toggle(p, "FLY  (RIGHT CLICK)", BuildPages_b__147_0, BuildPages_b__147_1);
             Toggle(p, "FAST FLY", BuildPages_b__147_2, BuildPages_b__147_3);
             Toggle(p, "SPEED BOOST", BuildPages_b__147_4, BuildPages_b__147_5);
             Toggle(p, "SUPER JUMP", BuildPages_b__147_6, BuildPages_b__147_7);
@@ -61,7 +61,7 @@ public partial class ModMenu : MonoBehaviour
             Action(p, "TP TO PLAYER", TeleportToPlayer, null);
 
             p = AddPage("FUN");
-            Toggle(p, "PLATFORMS  (GRIPS)", BuildPages_b__147_19, SetPlatforms);
+            Toggle(p, "PLATFORMS  (Q / E)", BuildPages_b__147_19, SetPlatforms);
             Action(p, "DROP PLATFORM", DropPlatform, null);
             Action(p, "CLEAR PLATFORMS", ClearPlatforms, BuildPages_b__147_20);
             Action(p, "CONFETTI", Confetti, null);

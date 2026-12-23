@@ -9,8 +9,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Oculus.Platform;
-using Oculus.Platform.Models;
 
 public static partial class GillaPurchases
 {
@@ -58,11 +56,6 @@ public static partial class GillaPurchases
     private const float AnswerWithin = 8;
     private const float LongestCheckout = 180;
     public static event Action<string> CheckoutOpened;
-    private const float RefetchEvery = 60;
-    private static readonly Dictionary<string, string> prices = new Dictionary<string, string>();
-    private static int asking;
-    private static bool oneByOne;
-    private static float nextFetch;
 
     public static bool Busy
     {
@@ -125,14 +118,7 @@ public static partial class GillaPurchases
             }
             if (limit < now - since)
             {
-                string sku = busySku;
                 busySku = null;
-                if (Core.IsInitialized())
-                {
-                    Debug.LogWarning("[GillaPurchases] no answer from Meta's checkout for " + sku + ": asking the server to check what's been bought");
-                    GillaCloud.RedeemPurchases(sku);
-                    AwaitIfMetaSays(sku);
-                }
             }
         }
     }
@@ -150,17 +136,8 @@ public static partial class GillaPurchases
     {
         busySku = null;
         backAt = -1f;
-        oneByOne = false;
         UnityEngine.Application.focusChanged -= OnFocus;
         UnityEngine.Application.focusChanged += OnFocus;
-        asking = 0;
-        nextFetch = 0f;
-        prices.Clear();
-        awaiting.Clear();
-        awaitLoaded = false;
-        asks = 0;
-        nextAwaitAsk = 0f;
-        asker = null;
     }
 
     // "1,234 COINS" for each price shown so far: the stands ask for their price every frame, and building the
@@ -188,71 +165,20 @@ public static partial class GillaPurchases
             int coins = b != null ? GillaEconomy.BundlePrice(b) : CoinPrice(sku);
             return coins > 0 ? CoinsLabel(coins) : null;
         }
-        if (!string.IsNullOrEmpty(sku) && !Core.IsInitialized())
+        if (!string.IsNullOrEmpty(sku))
         {
             // Redux: no Meta store, so the price is in coins.
             int coins = CoinPrice(sku);
             return coins > 0 ? CoinsLabel(coins) : null;
         }
-        if (!string.IsNullOrEmpty(sku))
-        {
-            if (UnityEngine.Application.isEditor)
-            {
-                var bundle = CosmeticCatalog.BundleWithSku(sku);
-                result = "$0.00";
-                if (bundle != null)
-                {
-                    result = null;
-                    if (!string.IsNullOrEmpty(bundle.usd))
-                    {
-                        result = bundle.usd;
-                    }
-                }
-            }
-            else
-            {
-                string price;
-                if (prices.TryGetValue(sku, out price))
-                {
-                    result = price;
-                }
-                else
-                {
-                    result = null;
-                }
-            }
-        }
         return result;
     }
 
-    public static void FetchPrices()
-    {
-        if (GillaEconomy.Active) return;      // no Meta store in the PlayFab economy
-        if (asking < 1 && !UnityEngine.Application.isEditor && Core.IsInitialized() && nextFetch <= Time.unscaledTime)
-        {
-            nextFetch = Time.unscaledTime + RefetchEvery;
-            string[] skus = Skus();
-            if (!oneByOne)
-            {
-                AskPrices(skus);
-                return;
-            }
-            for (int i = 0; i < skus.Length; i++)
-            {
-                string key = skus[i];
-                if (Array.IndexOf(RetiredSkus, key) >= 0) continue;
-                if (!prices.ContainsKey(key))
-                {
-                    AskPrices(new string[] { key });
-                }
-            }
-        }
-    }
+    public static void FetchPrices() { }
 
-    private static void AskPrices(string[] skus)
+    public static bool Arriving(string sku)
     {
-        asking++;
-        IAP.GetProductsBySKU(skus).OnComplete(message => TookPrices(skus, message));
+        return false;
     }
 
     public static void Buy(string sku, Action<Result> done)
@@ -272,47 +198,6 @@ public static partial class GillaPurchases
         }
         if (!Busy)
         {
-            if (Core.IsInitialized())
-            {
-                busySku = sku;
-                busySince = Time.unscaledTime;
-                backAt = -1f;
-                if (CheckoutOpened != null)
-                {
-                    CheckoutOpened(sku);
-                }
-                IAP.LaunchCheckoutFlow(sku).OnComplete(message =>
-                {
-                    if (busySku == sku)
-                    {
-                        busySku = null;
-                    }
-                    if (!message.IsError)
-                    {
-                        Debug.Log("[GillaPurchases] bought " + sku);
-                        GillaCloud.RedeemPurchases(sku);
-                        Await(sku);      // till the server has put it on the account
-                        if (done != null)
-                        {
-                            done(Result.Bought);
-                        }
-                        return;
-                    }
-                    string err = message.GetError().Message ?? "";
-                    bool cancelled = err.Contains("user_canceled");
-                    Debug.Log("[GillaPurchases] " + sku + " wasn't bought: " + err);
-                    if (!cancelled)
-                    {
-                        GillaCloud.RedeemPurchases(sku);
-                        AwaitIfMetaSays(sku);      // it may have gone through after all
-                    }
-                    if (done != null)
-                    {
-                        done(cancelled ? Result.Cancelled : Result.Failed);
-                    }
-                });
-                return;
-            }
             // Redux: no Meta store, so buy it with coins on the server.
             int coins = CoinPrice(sku);
             if (coins > 0 && Coins.Balance >= coins && GillaCloud.SignedIn)
@@ -341,63 +226,7 @@ public static partial class GillaPurchases
         }
     }
 
-    public static void RedeemOwned()
-    {
-        if (GillaEconomy.Active) return;      // ownership comes from the PlayFab inventory instead
-        if (!UnityEngine.Application.isEditor && Core.IsInitialized())
-        {
-            LoadAwaiting();
-            if (awaiting.Count > 0)
-            {
-                StartAsking();      // bought last time, still not on the account
-            }
-            IAP.GetViewerPurchases().OnComplete(message =>
-            {
-                bool unsure;
-                if (message.IsError || message.Data == null || message.Data.HasNextPage)
-                {
-                    string detail = " in one page";
-                    if (message.IsError)
-                    {
-                        detail = ": " + message.GetError().Message;
-                    }
-                    Debug.LogWarning("[GillaPurchases] couldn't read what's been bought" + detail + ": the server's asked about all of it");
-                    unsure = true;
-                }
-                else
-                {
-                    unsure = false;
-                }
-                HashSet<string> owned = new HashSet<string>();
-                if (!unsure)
-                {
-                    foreach (Purchase purchase in message.Data)
-                    {
-                        owned.Add(purchase.Sku);
-                    }
-                    DropUnbought(owned);
-                }
-                List<string> all = new List<string>(Skus());
-                all.AddRange(RetiredSkus);
-                string[] skus = all.ToArray();
-                for (int i = 0; i < skus.Length; i++)
-                {
-                    string sku = skus[i];
-                    if (unsure || owned.Contains(sku))
-                    {
-                        if (!Have(sku))
-                        {
-                            GillaCloud.RedeemPurchases(sku);
-                            if (!unsure)
-                            {
-                                Await(sku);
-                            }
-                        }
-                    }
-                }
-            });
-        }
-    }
+    public static void RedeemOwned() { }
 
     private static bool Have(string sku)
     {

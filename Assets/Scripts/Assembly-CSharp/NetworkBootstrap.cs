@@ -687,7 +687,7 @@ public partial class NetworkBootstrap : MonoBehaviour
             }
             if (TestStartWait > 0)
             {
-                await Task.Delay(TestStartWait);
+                await GillaWork.Delay(TestStartWait);
                 if (this == null) return;
             }
             if (TestJoinThrows)
@@ -846,7 +846,7 @@ public partial class NetworkBootstrap : MonoBehaviour
             Debug.LogWarning("[Network] leaving (" + what + ") threw: " + e.Message);
             return;
         }
-        Task first = await Task.WhenAny(done, Task.Delay((int)(LeaveTimeout * 1000f)));
+        Task first = await Task.WhenAny(done, GillaWork.Delay((int)(LeaveTimeout * 1000f)));
         if (first != done)
         {
             Debug.LogWarning("[Network] leaving the room (" + what + ") took over " + LeaveTimeout + " s: going on");

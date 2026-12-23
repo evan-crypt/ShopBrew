@@ -321,7 +321,7 @@ public class GillaUpdateLighting : MonoBehaviour
                 }
                 else
                 {
-                    r.lightmapScaleOffset = table.rScaleOffset[e];
+                    r.lightmapScaleOffset = GillaMeshShare.Fit(r, table.rScaleOffset[e]);
                 }
             }
             MeshRenderer[] unlit = result.unlit;
@@ -482,7 +482,7 @@ public class GillaUpdateLighting : MonoBehaviour
                 {
                     MeshFilter mf = r.GetComponent<MeshFilter>();
                     Mesh mesh = mf != null ? mf.sharedMesh : null;
-                    ok = mesh != null && mesh.vertexCount == t.rMeshVerts[e] && mesh.name == t.Strings[mn];
+                    ok = mesh != null && mesh.vertexCount == t.rMeshVerts[e] && GillaMeshShare.NameOf(r, mesh) == t.Strings[mn];
                     if (!ok)
                     {
                         res.meshChanged++;

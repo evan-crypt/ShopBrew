@@ -271,7 +271,7 @@ public partial class MonsterPlayer : MonoBehaviour
     private static bool Grip(XRNode node)
     {
         InputDevice device = InputDevices.GetDeviceAtXRNode(node);
-        bool result = false;
+        bool result = GillaPc.Grip(node) > 0f;
         if (device.isValid)
         {
             float value;
@@ -597,7 +597,7 @@ public partial class MonsterPlayer : MonoBehaviour
         {
             return value;
         }
-        return 0f;
+        return GillaPc.Trigger;
     }
 
     public MonsterPlayer()

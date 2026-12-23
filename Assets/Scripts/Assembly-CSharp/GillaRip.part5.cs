@@ -263,7 +263,7 @@ public static partial class GillaRip
     public static Task<object> Bones(Mesh whole, float gone, float thick, int sign, int seed, Vector4[] holes, Vector4[] axes, Vector4[] sides, int holeCount, Vector3 faceAt, float faceAcross)
     {
         GillaWounds.BoneShape s = WoundsShapeOf(whole); /* ? */
-        return Task.Run<object>(() => Bones_b__0(s, gone, thick, sign, seed, holes, axes, sides, holeCount, faceAt, faceAcross));
+        return GillaWork.Run<object>(() => Bones_b__0(s, gone, thick, sign, seed, holes, axes, sides, holeCount, faceAt, faceAcross));
     }
 
     public static Mesh BoneMesh(object made)

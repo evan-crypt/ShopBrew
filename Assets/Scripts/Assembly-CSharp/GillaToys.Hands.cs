@@ -98,7 +98,7 @@ public partial class GillaToys : MonoBehaviour
     private static bool TwirlWanted(int h)
     {
         if (TestTwirl) return true;
-        if (!XRSettings.isDeviceActive) return false;
+        if (!XRSettings.isDeviceActive) return GillaPc.Trigger > 0f;
         InputDevice device = InputDevices.GetDeviceAtXRNode(NodeOf(h));
         float trigger;
         return device.isValid && device.TryGetFeatureValue(CommonUsages.trigger, out trigger) && trigger > 0.6f;

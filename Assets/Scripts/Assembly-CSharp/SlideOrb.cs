@@ -148,7 +148,7 @@ public class SlideOrb : MonoBehaviour
             if (hand < 0 && mouse && Mouse.current.leftButton.wasPressedThisFrame)
             {
                 Collider col = GetComponent<Collider>();
-                Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+                Ray ray = Camera.main.ScreenPointToRay(GillaPc.Pointer);
                 if (col != null && col.Raycast(ray, out RaycastHit hit, 6f))
                 {
                     Grab(2);
@@ -339,7 +339,7 @@ public class SlideOrb : MonoBehaviour
             Camera cam = Camera.main;
             if (cam != null && Mouse.current != null)
             {
-                Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+                Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
                 Vector3 normal = frame != null ? -frame.forward : Vector3.forward;
                 Plane plane = new Plane(normal, transform.position);
                 if (plane.Raycast(ray, out float enter) && enter > 0f)

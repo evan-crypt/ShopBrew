@@ -167,7 +167,7 @@ public partial class GillaFreecam : MonoBehaviour
         t.position = pos + dir * (boost * speed * Time.unscaledDeltaTime);
         if (mouse != null)
         {
-            Vector2 mp = mouse.position.ReadValue();
+            Vector2 mp = GillaPc.Pointer;
             Ray ray = cam.ScreenPointToRay(new Vector3(mp.x, mp.y, 0f));
             bool handled = false;
             if (mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.isPressed)

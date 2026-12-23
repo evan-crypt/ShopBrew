@@ -45,7 +45,7 @@ public class DesktopTestRig : MonoBehaviour
     {
         get
         {
-            if (Application.isEditor) return true;
+            if (GillaPc.On) return true;
             RuntimePlatform p = Application.platform;
             return p == RuntimePlatform.WindowsPlayer || p == RuntimePlatform.LinuxPlayer || p == RuntimePlatform.OSXPlayer;
         }

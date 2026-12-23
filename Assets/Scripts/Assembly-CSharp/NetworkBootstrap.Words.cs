@@ -241,7 +241,7 @@ public partial class NetworkBootstrap
         if (string.IsNullOrEmpty(p)) return "";
         if (Application.internetReachability == NetworkReachability.NotReachable) return "NO INTERNET";
         if (Has(p, "resolve") || Has(p, "dns") || Has(p, "host")) return "CAN'T FIND THE SERVER: CHECK YOUR INTERNET";
-        if (Has(p, "ssl") || Has(p, "certificate") || Has(p, "tls")) return "SECURE CONNECTION FAILED: CHECK YOUR HEADSET'S DATE AND TIME";
+        if (Has(p, "ssl") || Has(p, "certificate") || Has(p, "tls")) return "SECURE CONNECTION FAILED: CHECK YOUR PC'S DATE AND TIME";
         if (Has(p, "timeout") || Has(p, "timed out")) return "THE SERVER DIDN'T ANSWER";
         if (Has(p, "refused") || Has(p, "unreachable") || Has(p, "connection")) return "CAN'T REACH THE SERVER";
         return "";
@@ -278,11 +278,11 @@ public partial class NetworkBootstrap
             case ShiftAuth.FailKind.VersionMismatch:
                 return "UPDATE THE GAME TO PLAY ONLINE";
             case ShiftAuth.FailKind.SecurityViolation:
-                return "THE GAME COULDN'T CHECK THIS HEADSET";
+                return "THE GAME COULDN'T CHECK THIS PC";
             case ShiftAuth.FailKind.Banned:
                 return BanSaid();
             case ShiftAuth.FailKind.AlreadyIn:
-                return "YOU'RE ALREADY PLAYING ON ANOTHER HEADSET";
+                return "YOU'RE ALREADY PLAYING ON ANOTHER DEVICE";
             case ShiftAuth.FailKind.Slow:
                 return "SIGNING IN IS SLOW: TRYING AGAIN";
         }

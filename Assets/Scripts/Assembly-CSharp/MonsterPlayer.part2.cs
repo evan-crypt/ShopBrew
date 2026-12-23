@@ -385,7 +385,7 @@ public partial class MonsterPlayer : MonoBehaviour
     {
         get
         {
-            if (Button(XRNode.LeftHand, CommonUsages.primaryButton))
+            if (GillaPc.Shift || Button(XRNode.LeftHand, CommonUsages.primaryButton))
             {
                 if (!Grip(XRNode.LeftHand))
                 {

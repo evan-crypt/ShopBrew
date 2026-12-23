@@ -124,7 +124,7 @@ public partial class PressKey : MonoBehaviour
 		if (!XRSettings.isDeviceActive && !GillaFreecam.On && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Camera.main != null)
 		{
 			Camera cam = Camera.main;
-			Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+			Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
 			RaycastHit hit;
 			if (Physics.Raycast(ray, out hit, 5f, 1 << gameObject.layer, QueryTriggerInteraction.Collide))
 			{

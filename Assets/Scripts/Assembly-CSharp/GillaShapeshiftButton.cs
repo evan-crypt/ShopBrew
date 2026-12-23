@@ -37,12 +37,12 @@ public static class GillaShapeshiftButton
     // As the settings show it.
     public static string Name
     {
-        get { return UseA ? "A" : "X"; }
+        get { return GillaPc.On ? "X" : UseA ? "A" : "X"; }
     }
 
     public static bool Down()
     {
-        if (!XRSettings.isDeviceActive) return false;
+        if (!XRSettings.isDeviceActive) return GillaPc.Shift;
         InputDevice device = InputDevices.GetDeviceAtXRNode(UseA ? XRNode.RightHand : XRNode.LeftHand);
         if (!device.isValid) return false;
         bool pressed;

@@ -231,7 +231,7 @@ public static partial class GillaStains
                     j.sheet.changed = true;
                     PaintMark.End();
                     Interlocked.Decrement(ref j.sheet.working);
-                }, TaskScheduler.Default);
+                }, GillaWork.Scheduler);
             }
         }
 
@@ -269,7 +269,7 @@ public static partial class GillaStains
                     Sheet fading = s;
                     s.nextFade = now + 0.25f;
                     Interlocked.Increment(ref fading.working);
-                    queue = queue.ContinueWith(_ => Fade(fading), TaskScheduler.Default);
+                    queue = queue.ContinueWith(_ => Fade(fading), GillaWork.Scheduler);
                 }
                 if (sent)
                 {

@@ -172,7 +172,7 @@ public partial class GillaWounds : MonoBehaviour
                     float gone = b.gone;
                     float thick = b.thick;
                     Vector4 cut = b.cut;
-                    Task<BoneOut> made = Task.Run(() => BreakMath(shape, w, ax, sd, n, gone, thick, cut));
+                    Task<BoneOut> made = GillaWork.Run(() => BreakMath(shape, w, ax, sd, n, gone, thick, cut));
                     breaking.Add((b, b.version, made));
                 }
                 toBreak.Clear();

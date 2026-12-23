@@ -77,11 +77,11 @@ public static class MonsterChoice
     private static readonly Dictionary<string, string[]> Abilities = new Dictionary<string, string[]>
     {
         { "Grinner", new[] { "HANGS FROM ITS ARMS", "GRABS AND TEARS APES" } },
-        { "Robot", new[] { "HOLD THE TRIGGER: ITS HAND", "TURNS INTO A CHAINSAW", "SAWS LIMBS OFF" } },
-        { "Pickaxe", new[] { "WALKS ON ITS LEGS", "STABS APES WITH ITS PICK", "PULL THE TRIGGER: THROW IT", "AND IT COMES BACK" } },
+        { "Robot", new[] { "HOLD RIGHT CLICK: ITS HAND", "TURNS INTO A CHAINSAW", "SAWS LIMBS OFF" } },
+        { "Pickaxe", new[] { "WALKS ON ITS LEGS", "STABS APES WITH ITS PICK", "RIGHT CLICK: THROW IT", "AND IT COMES BACK" } },
         { "Rot", new[] { "HANGS FROM ITS ARMS", "GRABS AND TEARS APES" } },
         { "Crush", new[] { "SWING HIS HAMMER", "IT CRUSHES WHAT IT HITS", "GRABS AND TEARS APES" } },
-        { "Skewer", new[] { "HOLD THE TRIGGER: ITS BLADES", "STAB APES AND CARRY THEM", "SWING TO CHOP", "PULL APART TO TEAR" } },
+        { "Skewer", new[] { "HOLD RIGHT CLICK: ITS BLADES", "STAB APES AND CARRY THEM", "SWING TO CHOP", "PULL APART TO TEAR" } },
     };
 
     private static readonly HashSet<string> given = new HashSet<string>();

@@ -2259,7 +2259,7 @@ public class GillaLivCamera : MonoBehaviour, ILckMonitor
         if (stop.IsCancellationRequested) return false;
         try
         {
-            await Task.Delay(Mathf.Max(1, ms), stop);
+            await GillaWork.Delay(Mathf.Max(1, ms), stop);
             return !stop.IsCancellationRequested;
         }
         catch (OperationCanceledException)

@@ -761,7 +761,7 @@ public class MonsterPickThrow : MonoBehaviour
 		{
 			return v;
 		}
-		return 0f;
+		return GillaPc.Grip(XRNode.RightHand);
 	}
 
 	// The right trigger, 0 to 1 (the test's when it's set).
@@ -777,6 +777,6 @@ public class MonsterPickThrow : MonoBehaviour
 		{
 			return v;
 		}
-		return 0f;
+		return GillaPc.Trigger;
 	}
 }

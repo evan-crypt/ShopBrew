@@ -12,7 +12,8 @@
 // and finger animation and open doors exactly as in VR; grips pick up items / are a monster's grab.
 // Runs on PC (editor, Windows/Mac/Linux) when no headset is active; on Quest it switches itself off.
 //
-// Keys: WASD move, Shift sprint, Space jump, Left Ctrl crouch, hold right mouse to look, F fly (WASD/Space/Ctrl,
+// Keys: click to capture the mouse then move it to look (Esc lets go), [ and ] change look speed,
+// WASD move, Shift sprint, Space jump, C or Left Ctrl crouch, F fly (WASD/Space/Ctrl,
 // Shift faster), N noclip while flying, Z toggles click mode (left click presses what's under the cursor),
 // mouse forward/back side buttons + scroll steer the left/right hand, left click (outside click mode) grips both hands,
 // Q grips left, E grips right, R lights held dynamite (GillaDynamite), M opens the mod menu in front of you
@@ -20,7 +21,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.XR;
 
 public class GorillaSim : MonoBehaviour
 {
@@ -31,6 +31,8 @@ public class GorillaSim : MonoBehaviour
 
     [Header("Camera Settings")]
     public float mouseSensitivity = 120f;
+    [Tooltip("Degrees turned per pixel of mouse movement.")]
+    public float lookSpeed = 0.12f;
     public float rotationSmoothTime = 0.05f;
 
     [Header("Hand Settings")]
@@ -129,19 +131,12 @@ public class GorillaSim : MonoBehaviour
         if (perFrame >= 1f) return 1f;
         return 1f - Mathf.Pow(1f - perFrame, Time.deltaTime * TunedFps);
     }
+    private const string LookKey = "Gilla.Pc.LookSpeed";
+    private const float MostDelta = 400f;
+    private bool captureClick;
     private bool pressing;            // a hand is held on a clicked point (Gilla's buttons press themselves)
     private bool pressLeft;
     private Vector3 pressPoint;
-
-    private static bool OnPc
-    {
-        get
-        {
-            if (Application.isEditor) return true;
-            RuntimePlatform p = Application.platform;
-            return p == RuntimePlatform.WindowsPlayer || p == RuntimePlatform.LinuxPlayer || p == RuntimePlatform.OSXPlayer;
-        }
-    }
 
     private static bool Held
     {
@@ -151,14 +146,9 @@ public class GorillaSim : MonoBehaviour
     void Start()
     {
         // No keyboard/mouse yet is fine: Update waits for them (e.g. plugged in later), so only these switch it off.
-        if (!OnPc || GorillaPlayer == null || cameraTransform == null)
+        if (!GillaPc.On || GorillaPlayer == null || cameraTransform == null)
         {
             enabled = false;
-            return;
-        }
-        if (InputDevices.GetDeviceAtXRNode(XRNode.Head).isValid)
-        {
-            enabled = false;   // a headset is in use: leave VR movement alone
             return;
         }
         active = true;
@@ -190,8 +180,11 @@ public class GorillaSim : MonoBehaviour
 
         defaultLocomotionLayers = GorillaPlayer.locomotionEnabledLayers;
         nothingLocomotionLayers = LayerMask.GetMask("Nothing");
+        lookSpeed = PlayerPrefs.GetFloat(LookKey, lookSpeed);
+        rotationSmoothTime = Mathf.Min(rotationSmoothTime, 0.03f);
         CreateCursorSphere();
-        Debug.Log("[GorillaSim] no headset - desktop controls on (WASD, Space jump, Shift sprint, Ctrl crouch, RMB look, F fly, N noclip, Z click mode, mouse side buttons steer hands, LMB/Q/E grip).");
+        gameObject.AddComponent<GillaPcHud>();
+        Debug.Log("[GorillaSim] no headset - desktop controls on (WASD, Space jump, Shift sprint, C crouch, mouse look, F fly, N noclip, Z click mode, mouse side buttons steer hands, LMB/Q/E grip).");
     }
 
     private void CreateCursorSphere()
@@ -220,6 +213,11 @@ public class GorillaSim : MonoBehaviour
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         cursorSphere.SetActive(false);
+    }
+
+    public static bool CrouchHeld
+    {
+        get { return Keyboard.current.cKey.isPressed || Keyboard.current.leftCtrlKey.isPressed; }
     }
 
     private static bool HasInput
@@ -262,7 +260,7 @@ public class GorillaSim : MonoBehaviour
 
         if (!isFlying)
         {
-            targetCameraY = Keyboard.current.leftCtrlKey.isPressed ? defaultCameraY - crouchHeight : defaultCameraY;
+            targetCameraY = CrouchHeld ? defaultCameraY - crouchHeight : defaultCameraY;
             cameraTransform.localPosition = Vector3.Lerp(
                 cameraTransform.localPosition,
                 new Vector3(cameraTransform.localPosition.x, targetCameraY, cameraTransform.localPosition.z),
@@ -331,7 +329,7 @@ public class GorillaSim : MonoBehaviour
     private void HandleGrips()
     {
         // left click is for the mod menu while it's in front of you (ModMenu.DeskShowing), not a grip
-        bool click = !raycastClickingEnabled && !ModMenu.DeskShowing && Mouse.current.leftButton.isPressed;
+        bool click = !raycastClickingEnabled && !ModMenu.DeskShowing && GillaPc.Locked && !captureClick && Mouse.current.leftButton.isPressed;
         bool gl = (click || Keyboard.current.qKey.isPressed) && !GillaStumps.Off(0);
         bool gr = (click || Keyboard.current.eKey.isPressed) && !GillaStumps.Off(1);
         MonsterPlayer.TestGrips = (gl ? 1 : 0) | (gr ? 2 : 0);
@@ -351,7 +349,7 @@ public class GorillaSim : MonoBehaviour
         if (cam == null) return;
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
             if (Physics.Raycast(ray, out RaycastHit hit, raycastDistance, ~0, QueryTriggerInteraction.Collide))
             {
                 cursorSphere.SetActive(true);
@@ -421,7 +419,7 @@ public class GorillaSim : MonoBehaviour
         if (Keyboard.current.aKey.isPressed) moveDir -= cameraTransform.right;
         if (Keyboard.current.dKey.isPressed) moveDir += cameraTransform.right;
         if (Keyboard.current.spaceKey.isPressed) moveDir += cameraTransform.up;
-        if (Keyboard.current.leftCtrlKey.isPressed) moveDir -= cameraTransform.up;
+        if (CrouchHeld) moveDir -= cameraTransform.up;
         moveDir.Normalize();
         float speed = Keyboard.current.leftShiftKey.isPressed ? flySpeed * flySprintMultiplier : flySpeed;
         Vector3 targetVelocity = moveDir * speed;
@@ -442,7 +440,7 @@ public class GorillaSim : MonoBehaviour
         if (isControllingLeftHand && cam != null)
         {
             leftHandManualReach = Mathf.Clamp(leftHandManualReach + scrollDelta, -2f, 5f);
-            Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
             Vector3 targetPos = ray.origin + ray.direction * (handReachDistance + leftHandManualReach);
             leftHandTarget = Vector3.Lerp(leftHandTarget, targetPos, Ease(manualHandMoveSpeed));
         }
@@ -453,7 +451,7 @@ public class GorillaSim : MonoBehaviour
         if (isControllingRightHand && cam != null)
         {
             rightHandManualReach = Mathf.Clamp(rightHandManualReach + scrollDelta, -2f, 5f);
-            Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
             Vector3 targetPos = ray.origin + ray.direction * (handReachDistance + rightHandManualReach);
             rightHandTarget = Vector3.Lerp(rightHandTarget, targetPos, Ease(manualHandMoveSpeed));
         }
@@ -566,31 +564,60 @@ public class GorillaSim : MonoBehaviour
         return RestPoint(restOffset) + moveDir * along + Vector3.up * up;
     }
 
+    private void HandleCapture()
+    {
+        if (!Mouse.current.leftButton.isPressed) captureClick = false;
+        if (ModMenu.DeskShowing)
+        {
+            GillaPc.Lock(false);
+            return;
+        }
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            GillaPc.Lock(false);
+        }
+        else if (!GillaPc.Locked && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            captureClick = true;
+            GillaPc.Lock(true);
+        }
+    }
+
+    private void HandleLookSpeed()
+    {
+        float was = lookSpeed;
+        if (Keyboard.current.leftBracketKey.wasPressedThisFrame) lookSpeed /= 1.25f;
+        if (Keyboard.current.rightBracketKey.wasPressedThisFrame) lookSpeed *= 1.25f;
+        if (was == lookSpeed) return;
+        lookSpeed = Mathf.Clamp(lookSpeed, 0.01f, 1f);
+        PlayerPrefs.SetFloat(LookKey, lookSpeed);
+        PlayerPrefs.Save();
+    }
+
     private void HandleCameraRotation()
     {
-        if (Mouse.current.rightButton.isPressed)
+        HandleCapture();
+        HandleLookSpeed();
+        float bodyYaw = playerRigidbody != null ? playerRigidbody.rotation.eulerAngles.y : GorillaPlayer.transform.eulerAngles.y;
+        // Teleports turn you.
+        if (Mathf.Abs(Mathf.DeltaAngle(bodyYaw, rotationVector.y)) > 1f)
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-            // the mouse's movement this frame is already per frame: scaled as it was at 45 fps, not by this frame's time
-            Vector2 mouseDelta = Mouse.current.delta.ReadValue() * mouseSensitivity * (1f / TunedFps);
-            targetRotation.x -= mouseDelta.y;
-            targetRotation.y += mouseDelta.x;
-            targetRotation.x = Mathf.Clamp(targetRotation.x, -85f, 85f);
-            rotationVector.x = Mathf.SmoothDamp(rotationVector.x, targetRotation.x, ref rotationVelocity.x, rotationSmoothTime);
-            rotationVector.y = Mathf.SmoothDamp(rotationVector.y, targetRotation.y, ref rotationVelocity.y, rotationSmoothTime);
-            // Turn the body through its rigidbody: writing the transform of an interpolated body every frame pushes
-            // its older (interpolated) position back into physics and undoes movement (flying crawled while looking).
-            Quaternion yaw = Quaternion.Euler(0f, rotationVector.y, 0f);
-            if (playerRigidbody != null) playerRigidbody.rotation = yaw;
-            else GorillaPlayer.transform.rotation = yaw;
-            cameraTransform.localRotation = Quaternion.Euler(rotationVector.x, 0f, 0f);
+            targetRotation = new Vector2(0f, bodyYaw);
+            rotationVector = new Vector3(0f, bodyYaw, 0f);
+            rotationVelocity = Vector2.zero;
         }
-        else
+        if (GillaPc.Locked)
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            Vector2 delta = Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(), MostDelta) * lookSpeed;
+            targetRotation.x = Mathf.Clamp(targetRotation.x - delta.y, -85f, 85f);
+            targetRotation.y += delta.x;
         }
+        rotationVector.x = Mathf.SmoothDamp(rotationVector.x, targetRotation.x, ref rotationVelocity.x, rotationSmoothTime);
+        rotationVector.y = Mathf.SmoothDamp(rotationVector.y, targetRotation.y, ref rotationVelocity.y, rotationSmoothTime);
+        Quaternion yaw = Quaternion.Euler(0f, rotationVector.y, 0f);
+        if (playerRigidbody != null) playerRigidbody.rotation = yaw;
+        else GorillaPlayer.transform.rotation = yaw;
+        cameraTransform.rotation = Quaternion.Euler(rotationVector.x, rotationVector.y, 0f);
     }
 
     private void OnDisable()
