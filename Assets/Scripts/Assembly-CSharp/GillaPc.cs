@@ -47,6 +47,49 @@ public static class GillaPc
         return hand == XRNode.LeftHand ? Keyboard.current.spaceKey.isPressed : GorillaSim.CrouchHeld;
     }
 
+    private static readonly RaycastHit[] hits = new RaycastHit[64];
+    private static int aimFrame = -1;
+    private static int aimLayer;
+    private static Collider aimed;
+
+    public static bool Aimed(Collider mine)
+    {
+        Camera cam = Camera.main;
+        if (mine == null || cam == null) return false;
+        int layer = mine.gameObject.layer;
+        if (aimFrame != Time.frameCount || aimLayer != layer)
+        {
+            aimFrame = Time.frameCount;
+            aimLayer = layer;
+            Ray ray = cam.ScreenPointToRay(Pointer);
+            aimed = Nearest(ray, Physics.RaycastNonAlloc(ray, hits, 5f, 1 << layer, QueryTriggerInteraction.Collide), false);
+            if (aimed == null) aimed = Nearest(ray, Physics.SphereCastNonAlloc(ray, 0.03f, hits, 5f, 1 << layer, QueryTriggerInteraction.Collide), true);
+        }
+        return aimed == mine;
+    }
+
+    private static Collider Nearest(Ray ray, int count, bool beside)
+    {
+        Collider best = null;
+        float least = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = hits[i].collider;
+            if (!IsButton(c)) continue;
+            float far = beside ? Vector3.Cross(ray.direction, c.bounds.center - ray.origin).sqrMagnitude : hits[i].distance;
+            if (far >= least) continue;
+            least = far;
+            best = c;
+        }
+        return best;
+    }
+
+    private static bool IsButton(Collider c)
+    {
+        return c.TryGetComponent(out PressKey _) || c.TryGetComponent(out GillaDoorButton _)
+            || c.TryGetComponent(out GillaModeButton _) || c.TryGetComponent(out GillaSandboxButton _);
+    }
+
     public static void Lock(bool on)
     {
         if (GillaTouch.On) return;

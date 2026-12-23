@@ -94,18 +94,7 @@ public partial class GillaModeButton : MonoBehaviour
 			Mouse mouse = Mouse.current;
 			if (mouse != null && mouse.leftButton.wasPressedThisFrame && Camera.main != null)
 			{
-				Camera cam = Camera.main;
-				Vector2 mp = GillaPc.Pointer;
-				Ray ray = cam.ScreenPointToRay(new Vector3(mp.x, mp.y, 0f));
-				int mask = 1 << gameObject.layer;
-				RaycastHit hit;
-				if (Physics.Raycast(ray, out hit, 5f, mask, QueryTriggerInteraction.Collide))
-				{
-					if (hit.collider == box && nextPush <= Time.time)
-					{
-						Push(-1);
-					}
-				}
+				if (nextPush <= Time.time && GillaPc.Aimed(box)) Push(-1);
 			}
 		}
 

@@ -123,16 +123,7 @@ public partial class PressKey : MonoBehaviour
 		touching = hand >= 0;
 		if (!XRSettings.isDeviceActive && !GillaFreecam.On && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Camera.main != null)
 		{
-			Camera cam = Camera.main;
-			Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
-			RaycastHit hit;
-			if (Physics.Raycast(ray, out hit, 5f, 1 << gameObject.layer, QueryTriggerInteraction.Collide))
-			{
-				if (hit.collider.gameObject == gameObject)
-				{
-					Press(-1);
-				}
-			}
+			if (GillaPc.Aimed(box)) Press(-1);
 		}
 		float target = IsDown ? travel : 0f;
 		depth = Mathf.MoveTowards(depth, target, Time.deltaTime * travel / 0.04f);
