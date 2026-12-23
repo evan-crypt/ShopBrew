@@ -2554,7 +2554,7 @@ public class GillaLivCamera : MonoBehaviour, ILckMonitor
         string low = (message ?? "").ToLowerInvariant();
         if (low.Contains("subscri")) return ("STREAMING NEEDS LIV SUB", "SUBSCRIBE IN LIV HUB");
         if (low.Contains("key") || low.Contains("auth") || low.Contains("token")) return (m, "RECONNECT YOUR ACCOUNT IN LIV HUB");
-        if (low.Contains("network") || low.Contains("connect") || low.Contains("timeout")) return (m, "CHECK THE HEADSET'S WI-FI");
+        if (low.Contains("network") || low.Contains("connect") || low.Contains("timeout")) return (m, "CHECK YOUR WI-FI");
         return (m, "PRESS LIVE TO TRY AGAIN");
     }
 
@@ -2653,7 +2653,7 @@ public class GillaLivCamera : MonoBehaviour, ILckMonitor
                 break;
             case CoreError.ServiceUnavailable:
                 streamTrouble = "CAN'T REACH LIV";
-                streamHint = "CHECK THE HEADSET'S WI-FI";
+                streamHint = "CHECK YOUR WI-FI";
                 break;
             case CoreError.MissingTrackingId:
             case CoreError.InvalidTrackingId:
@@ -2841,7 +2841,7 @@ public class GillaLivCamera : MonoBehaviour, ILckMonitor
         Line(title, W / 2, 50, "GillaCAM", new ScreenFont.Style { scale = logo, slant = 0.25f, colours = Silver, shadow = Shadow }, true);
         Line(title, W / 2, 100, "PICK ME UP TO FILM", new ScreenFont.Style { scale = 1, colours = Lime, shadow = Shadow }, true);
         Line(title, W / 2, 116, "VIDEOS AND PHOTOS GO TO", new ScreenFont.Style { scale = 1, colours = Orange, shadow = Shadow }, true);
-        Line(title, W / 2, 128, "YOUR HEADSET'S GALLERY", new ScreenFont.Style { scale = 1, colours = Orange, shadow = Shadow }, true);
+        Line(title, W / 2, 128, "YOUR PC'S GALLERY", new ScreenFont.Style { scale = 1, colours = Orange, shadow = Shadow }, true);
         if (trouble.Length > 0)
         {
             Line(text, W / 2, 164, trouble, new ScreenFont.Style { scale = 1, colours = Red }, true);
@@ -2992,7 +2992,7 @@ public class GillaLivCamera : MonoBehaviour, ILckMonitor
                 Line(text, cx, a.y + 44, "LOOKING FOR YOUR LIV ACCOUNT" + (blink ? "..." : ""), body, true);
                 break;
             case StreamStep.Code:
-                Line(text, cx, a.y + 26, "LINK THIS HEADSET TO LIV:", body, true);
+                Line(text, cx, a.y + 26, "LINK THIS PC TO LIV:", body, true);
                 Line(text, cx, a.y + 38, "ENTER THIS CODE IN LIV HUB", dim, true);
                 if (streamCode.Length > 0)
                 {

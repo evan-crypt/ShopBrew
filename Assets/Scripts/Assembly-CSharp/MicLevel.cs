@@ -151,9 +151,9 @@ public class MicLevel : MonoBehaviour
         }
         if (Microphone.devices.Length == 0)
         {
+            if (State != MicState.NoDevice) Debug.LogWarning("[MicLevel] no microphone device");
             State = MicState.NoDevice;
             retryIn = 2f;
-            Debug.LogWarning("[MicLevel] no microphone device");
             return;
         }
         device = Microphone.devices[0];

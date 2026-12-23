@@ -131,6 +131,7 @@ public class GorillaSim : MonoBehaviour
         if (perFrame >= 1f) return 1f;
         return 1f - Mathf.Pow(1f - perFrame, Time.deltaTime * TunedFps);
     }
+    private float lookFrom;
     private const string LookKey = "Gilla.Pc.LookSpeed";
     private const float MostDelta = 400f;
     private bool captureClick;
@@ -579,6 +580,7 @@ public class GorillaSim : MonoBehaviour
         else if (!GillaPc.Locked && Mouse.current.leftButton.wasPressedThisFrame)
         {
             captureClick = true;
+            lookFrom = Time.unscaledTime + 0.15f;
             GillaPc.Lock(true);
         }
     }
@@ -606,7 +608,7 @@ public class GorillaSim : MonoBehaviour
             rotationVector = new Vector3(0f, bodyYaw, 0f);
             rotationVelocity = Vector2.zero;
         }
-        if (GillaPc.Locked)
+        if (GillaPc.Locked && Time.unscaledTime >= lookFrom)
         {
             Vector2 delta = Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(), MostDelta) * lookSpeed;
             targetRotation.x = Mathf.Clamp(targetRotation.x - delta.y, -85f, 85f);

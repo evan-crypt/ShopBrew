@@ -123,6 +123,7 @@ async function start(info) {
   note("Starting");
   await createUnityInstance(el("unity-canvas"), {
     frameworkUrl, codeUrl, dataUrl,
+    autoSyncPersistentDataPath: true,
     streamingAssetsUrl: "StreamingAssets",
     companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
     productName: {{{ JSON.stringify(PRODUCT_NAME) }}},

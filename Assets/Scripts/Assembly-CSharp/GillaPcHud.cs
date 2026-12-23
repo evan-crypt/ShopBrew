@@ -28,7 +28,13 @@ public class GillaPcHud : MonoBehaviour
         float unit = Mathf.Max(1f, Screen.height / 720f);
         text.fontSize = Mathf.RoundToInt(14f * unit);
         big.fontSize = Mathf.RoundToInt(26f * unit);
-        if (help) Write(new Rect(14f * unit, 14f * unit, 420f * unit, 440f * unit), Keys, text);
+        if (help)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(6f * unit, 6f * unit, 250f * unit, 300f * unit), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            Write(new Rect(14f * unit, 14f * unit, 420f * unit, 440f * unit), Keys, text);
+        }
         if (GillaPc.Locked)
         {
             float dot = 4f * unit;
