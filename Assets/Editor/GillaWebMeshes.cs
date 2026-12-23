@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Unity.Collections;
 using UnityEditor;
 using UnityEditor.Build;
@@ -12,6 +13,7 @@ using UnityEngine.SceneManagement;
 public class GillaWebMeshes : IProcessSceneWithReport
 {
     private const float Close = 0.002f;
+    private static readonly Regex LightString = new Regex("^Xmas_.*(Sock|Wire|Bulb|Glow)");
 
     private sealed class Shape
     {
@@ -30,7 +32,24 @@ public class GillaWebMeshes : IProcessSceneWithReport
     {
         if (report == null || report.summary.platform != BuildTarget.WebGL) return;
         if (scene.name != GillaUpdateLighting.SceneName) return;
+        if (GillaBuild.ForPhone) Debug.Log("[GillaWebMeshes] " + DropLights(scene));
         Debug.Log("[GillaWebMeshes] " + Share(scene));
+    }
+
+    // Phones lack the memory
+    private static string DropLights(Scene scene)
+    {
+        int n = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.sharedMesh == null || !LightString.IsMatch(f.sharedMesh.name)) continue;
+                f.sharedMesh = null;
+                n++;
+            }
+        }
+        return n + " Christmas light strings left out";
     }
 
     public static string Share(Scene scene)

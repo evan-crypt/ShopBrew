@@ -20,13 +20,32 @@ public static class GillaBuild
 {
     public const string WebOutput = "Build/gilla";
     public const string PcOutput = "Build/pc/Gilla.exe";
+    public const string PhoneOutput = "Build/phone/gilla";
     private const int WebTextures = 512;
+    private const int PhoneTextures = 256;
     private const int PartSize = 40 << 20;
+
+    public static bool ForPhone { get; private set; }
 
     [MenuItem("Gilla/Build Web")]
     public static void Web()
     {
-        EditorUserBuildSettings.overrideMaxTextureSize = WebTextures;
+        MakeWeb(WebOutput, WebTextures, WebGLTextureSubtarget.DXT, 4096);
+    }
+
+    // Goes in gilla/Phone
+    [MenuItem("Gilla/Build Web for phones")]
+    public static void WebPhone()
+    {
+        ForPhone = true;
+        try { MakeWeb(PhoneOutput, PhoneTextures, WebGLTextureSubtarget.ASTC, 2048); }
+        finally { ForPhone = false; }
+    }
+
+    private static void MakeWeb(string output, int textures, WebGLTextureSubtarget format, int memory)
+    {
+        EditorUserBuildSettings.overrideMaxTextureSize = textures;
+        EditorUserBuildSettings.webGLBuildSubtarget = format;
         SetTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
         NamedBuildTarget web = NamedBuildTarget.WebGL;
         PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
@@ -40,14 +59,14 @@ public static class GillaBuild
         PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
         PlayerSettings.WebGL.wasm2023 = true;
         PlayerSettings.WebGL.initialMemorySize = 512;
-        PlayerSettings.WebGL.maximumMemorySize = 4096;
+        PlayerSettings.WebGL.maximumMemorySize = memory;
         PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
         SetWebCode();
         SetBatching(BuildTarget.WebGL);
         GillaLightmapSetup.Apply();
 
-        if (Directory.Exists(WebOutput)) Directory.Delete(WebOutput, true);
-        if (Make(BuildTargetGroup.WebGL, BuildTarget.WebGL, WebOutput)) Pack(WebOutput);
+        if (Directory.Exists(output)) Directory.Delete(output, true);
+        if (Make(BuildTargetGroup.WebGL, BuildTarget.WebGL, output)) Pack(output);
     }
 
     [MenuItem("Gilla/Build Windows")]

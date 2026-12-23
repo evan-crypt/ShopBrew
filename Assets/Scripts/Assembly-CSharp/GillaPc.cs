@@ -11,13 +11,14 @@ public static class GillaPc
 
     public static bool Locked
     {
-        get { return Cursor.lockState == CursorLockMode.Locked; }
+        get { return GillaTouch.On || Cursor.lockState == CursorLockMode.Locked; }
     }
 
     public static Vector2 Pointer
     {
         get
         {
+            if (GillaTouch.Aiming) return GillaTouch.Point;
             if (Locked) return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             return Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
         }
@@ -48,6 +49,7 @@ public static class GillaPc
 
     public static void Lock(bool on)
     {
+        if (GillaTouch.On) return;
         CursorLockMode want = on ? CursorLockMode.Locked : CursorLockMode.None;
         if (Cursor.lockState != want) Cursor.lockState = want;
         Cursor.visible = !on;

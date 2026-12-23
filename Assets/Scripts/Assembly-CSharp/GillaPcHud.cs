@@ -19,7 +19,7 @@ public class GillaPcHud : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint) return;
+        if (GillaTouch.On || Event.current.type != EventType.Repaint) return;
         if (text == null)
         {
             text = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, wordWrap = false };
