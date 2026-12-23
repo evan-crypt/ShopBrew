@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: Tdiz
-  productName: Claude Plan
+  productName: Gilla
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.12156863, g: 0.12156863, b: 0.1254902, a: 1}
@@ -170,7 +170,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.Tdiz.ClaudePlan
+    Android: com.Tdiz.Gilla
     Standalone: com.playgilla.gilla
   buildNumber:
     Standalone: 0
@@ -715,7 +715,7 @@ PlayerSettings:
     QNX: PHOTON_VOICE_R4
     Standalone: FUSION_WEAVER;FUSION2;FUSION_2_0_13;PHOTON_REALTIME_4;PHOTON_VOICE_R4;BAKERY_INCLUDED;BAKERY_NOREIMPORT
     VisionOS: PHOTON_VOICE_R4
-    WebGL: PHOTON_VOICE_R4
+    WebGL: FUSION_WEAVER;FUSION2;FUSION_2_0_13;PHOTON_REALTIME_4;PHOTON_VOICE_R4;BAKERY_INCLUDED;BAKERY_NOREIMPORT
     Windows Store Apps: PHOTON_VOICE_R4
     XboxOne: PHOTON_VOICE_R4
     iPhone: PHOTON_VOICE_R4

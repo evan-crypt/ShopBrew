@@ -341,7 +341,7 @@ public partial class MonsterWounds : MonoBehaviour
             points = null;
             tris = null;
             units = gore.units;
-            Task sums = Task.Run(() =>
+            Task sums = GillaWork.Run(() =>
             {
                 for (int i = 0; i < at.Length; i++)
                 {
@@ -403,7 +403,7 @@ public partial class MonsterWounds : MonoBehaviour
                     if (will)
                     {
                         Mesh mesh = piece.mesh;
-                        Task.Run<GillaWounds.BoneShape>(() => (GillaWounds.BoneShape)CallWounds(null, "Shaped", new Type[] { typeof(Mesh), typeof(Vector3[]), typeof(Vector3[]), typeof(int[]), typeof(Bounds) }, new object[] { mesh, pa, pf, pc, pb })); /* ? */
+                        GillaWork.Run<GillaWounds.BoneShape>(() => (GillaWounds.BoneShape)CallWounds(null, "Shaped", new Type[] { typeof(Mesh), typeof(Vector3[]), typeof(Vector3[]), typeof(int[]), typeof(Bounds) }, new object[] { mesh, pa, pf, pc, pb })); /* ? */
                     }
                 }
                 yield return null;

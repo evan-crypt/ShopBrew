@@ -164,7 +164,7 @@ public partial class GillaMapVote
     // settings chose (GillaShapeshiftButton: X, or A); on a desktop, M.
     public static string MimicButtonName
     {
-        get { return XRSettings.isDeviceActive ? GillaShapeshiftButton.Name : "M"; }
+        get { return GillaShapeshiftButton.Name; }
     }
 
     // The mode on a panel when count modes are open (-1: none, the panel shows the locked modes).
@@ -371,15 +371,10 @@ public partial class GillaMapVote
     }
 
     // XR: the shapeshift button (GillaShapeshiftButton: X on the left, or A on the right, as the
-    // settings say); on a desktop, M.
+    // settings say); on a desktop, X.
     private static bool MimicButton()
     {
-        if (XRSettings.isDeviceActive)
-        {
-            return GillaShapeshiftButton.Down();
-        }
-        Keyboard k = Keyboard.current;
-        return k != null && k.mKey.isPressed;
+        return GillaShapeshiftButton.Down();
     }
 
     // MIMIC: the mimic shows itself (becomes the monster) or hides again (an ape), on the button.

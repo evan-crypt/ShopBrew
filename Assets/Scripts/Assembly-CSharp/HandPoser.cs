@@ -436,12 +436,8 @@ public class HandPoser : MonoBehaviour
             return;
         if (GillaFreecam.On)
             return;
-        Mouse mouse = Mouse.current;
-        if (mouse != null)
-        {
-            trigger = mouse.leftButton.isPressed ? 1f : 0f;
-            grip = mouse.rightButton.isPressed ? 1f : 0f;
-        }
+        trigger = GillaPc.Trigger;
+        grip = GillaPc.Grip(node);
         Keyboard kb = Keyboard.current;
         if (kb == null)
             return;

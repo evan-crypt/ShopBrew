@@ -434,7 +434,7 @@ public partial class CosmeticTerminal : MonoBehaviour
         if (!XRSettings.isDeviceActive && Mouse.current != null && Camera.main != null)
         {
             Camera cam = Camera.main;
-            Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
             Plane plane = new Plane(-tileRoot.forward, tileRoot.position);
             bool pressed = Mouse.current.leftButton.isPressed;
             float enter;

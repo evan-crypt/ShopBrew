@@ -349,7 +349,7 @@ public class GillaAtm : MonoBehaviour
     private static bool Gripping(XRNode node)
     {
         InputDevice d = InputDevices.GetDeviceAtXRNode(node);
-        if (!d.isValid) return false;
+        if (!d.isValid) return GillaPc.Grip(node) > 0f;
         float g;
         if (d.TryGetFeatureValue(CommonUsages.grip, out g) && g > 0.6f) return true;
         bool b;

@@ -525,7 +525,7 @@ public class GillaTerms : MonoBehaviour
             }
             if (i == 1 && mouseOn)
             {
-                Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+                Ray ray = Camera.main.ScreenPointToRay(GillaPc.Pointer);
                 from = ray.origin;
                 dir = ray.direction;
                 down = Mouse.current.leftButton.isPressed;

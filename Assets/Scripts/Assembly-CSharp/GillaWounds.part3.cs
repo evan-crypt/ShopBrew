@@ -308,7 +308,7 @@ public partial class GillaWounds : MonoBehaviour
             s.crater = c;
             if (c != null)
             {
-                s.made = Task.Run(() => OnItsWay_b__0(c));
+                s.made = GillaWork.Run(() => OnItsWay_b__0(c));
             }
         }
         soons.Add(s);

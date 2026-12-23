@@ -1015,7 +1015,7 @@ public partial class GillaWounds
                 Vector3[] faces = known.faces;
                 int[] corners = known.corners;
                 CrushShape sh = shape;
-                squashing.Add((b, Task.Run(() => Squash(at, faces, corners, known, sh))));
+                squashing.Add((b, GillaWork.Run(() => Squash(at, faces, corners, known, sh))));
             }
         }
     }

@@ -56,7 +56,7 @@ public class GillaIntegrityWatch : MonoBehaviour
 
     private void Update()
     {
-        if (Time.unscaledTime >= nextLook && thread == null)
+        if (!GillaWork.OneThread && Time.unscaledTime >= nextLook && thread == null)
         {
             nextLook = Time.unscaledTime + LookEvery;
             thread = new Thread(Loop) { IsBackground = true, Name = "GillaIntegrityWatch" };

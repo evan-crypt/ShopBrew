@@ -65,7 +65,7 @@ public static partial class GillaRip
             {
                 Source read = Read(source);
                 Along a = along;
-                task = Task.Run(() => Work(read, sign, seed, a));
+                task = GillaWork.Run(() => Work(read, sign, seed, a));
                 Own(key, task);
             }
             return task.Result;
@@ -95,7 +95,7 @@ public static partial class GillaRip
             Source src = r;
             int sd = side;
             Along a = along;
-            Task<Half> task = Task.Run(() => Work(src, sd, seed, a), drop);
+            Task<Half> task = GillaWork.Run(() => Work(src, sd, seed, a), drop);
             if (along.IsMiddle)
             {
                 cuts[key] = task;
@@ -310,7 +310,7 @@ public static partial class GillaRip
             return Bones(whole, gone, thick, sign, seed, holes, axes, sides, holeCount, faceAt, faceAcross);
         }
         GillaWounds.BoneShape s = WoundsShapeOf(whole);
-        return Task.Run<object>(() => Bone(s, gone, thick, sign, seed, holes, axes, sides, holeCount, faceAt, faceAcross, along));
+        return GillaWork.Run<object>(() => Bone(s, gone, thick, sign, seed, holes, axes, sides, holeCount, faceAt, faceAcross, along));
     }
 
     // A bone cut along the plane: its shape (and the holes in it) looked at in the plane's frame, cut as

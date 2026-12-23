@@ -400,12 +400,7 @@ public partial class ModMenu : MonoBehaviour
         {
             return true;
         }
-        if (Application.isEditor)
-        {
-            Keyboard kb = Keyboard.current;
-            return kb != null && kb.fKey.isPressed;
-        }
-        return false;
+        return GillaPc.Trigger > 0f;
     }
 
     private static float Grip(XRNode node)
@@ -420,7 +415,7 @@ public partial class ModMenu : MonoBehaviour
             }
             return grip;
         }
-        return 0f;
+        return GillaPc.Grip(node);
     }
 
     private Transform Head()

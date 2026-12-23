@@ -156,6 +156,7 @@ public static class GillaGallery
         string halfway = Halfway;
         string prefix = Prefix;
         string album = Album;
+        if (GillaWork.OneThread) return;
         if (rescueLater != null) rescueLater.Dispose();
         rescueLater = new Timer(_ =>
         {
@@ -412,7 +413,7 @@ public static class GillaGallery
             if (working) return;
             working = true;
         }
-        ThreadPool.QueueUserWorkItem(_ => Work());
+        GillaWork.Queue(_ => Work());
     }
 
     private static void Work()
@@ -562,6 +563,7 @@ public static class GillaGallery
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Forget()
     {
+        if (GillaWork.OneThread) return;
         if (rescueLater != null) rescueLater.Dispose();
         rescueLater = null;
         lock (queue) queue.Clear();

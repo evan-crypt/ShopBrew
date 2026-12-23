@@ -453,7 +453,7 @@ public static class GillaSticks
 		{
 			return true;
 		}
-		if (Button(hand, CommonUsages.primary2DAxisClick, "thumbstickClicked"))
+		if (GillaPc.Click(hand) || Button(hand, CommonUsages.primary2DAxisClick, "thumbstickClicked"))
 		{
 			return true;
 		}

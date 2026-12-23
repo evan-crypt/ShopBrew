@@ -54,7 +54,7 @@ public static partial class GillaRip
 
     private static Task<T> Next<T>(Func<T> work)
     {
-        Task<T> t = (queue ?? Task.CompletedTask).ContinueWith(_ => work());
+        Task<T> t = (queue ?? Task.CompletedTask).ContinueWith(_ => work(), GillaWork.Scheduler);
         queue = t;
         return t;
     }
@@ -536,7 +536,7 @@ public static partial class GillaRip
             if (!cuts.TryGetValue(key, out task) || task.IsCanceled || task.IsFaulted)
             {
                 Source read = Read(source);
-                task = Task.Run(() => Work(read, sign, seed) /* ? */);
+                task = GillaWork.Run(() => Work(read, sign, seed) /* ? */);
                 cuts[key] = task;
             }
             return task.Result;

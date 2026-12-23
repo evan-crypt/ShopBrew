@@ -76,7 +76,7 @@ public static class GillaPushToTalk
 
     private static bool ReadA()
     {
-        if (!XRSettings.isDeviceActive) return false;
+        if (!XRSettings.isDeviceActive) return GillaPc.Talk;
         InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
         bool pressed = false;
         if (device.isValid)

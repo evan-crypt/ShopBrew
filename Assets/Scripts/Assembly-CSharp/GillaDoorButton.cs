@@ -79,7 +79,7 @@ public class GillaDoorButton : MonoBehaviour
 			if (mouse != null && mouse.leftButton.wasPressedThisFrame && Camera.main != null)
 			{
 				Camera cam = Camera.main;
-				Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
+				Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
 				int layer = gameObject.layer;
 				RaycastHit hit;
 				if (Physics.Raycast(ray, out hit, 5f, 1 << layer, QueryTriggerInteraction.Collide))

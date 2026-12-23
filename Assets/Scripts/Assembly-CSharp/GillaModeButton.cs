@@ -95,7 +95,7 @@ public partial class GillaModeButton : MonoBehaviour
 			if (mouse != null && mouse.leftButton.wasPressedThisFrame && Camera.main != null)
 			{
 				Camera cam = Camera.main;
-				Vector2 mp = Mouse.current.position.ReadValue();
+				Vector2 mp = GillaPc.Pointer;
 				Ray ray = cam.ScreenPointToRay(new Vector3(mp.x, mp.y, 0f));
 				int mask = 1 << gameObject.layer;
 				RaycastHit hit;

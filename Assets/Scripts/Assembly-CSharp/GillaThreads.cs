@@ -93,6 +93,11 @@ public static class GillaThreads
 
         protected override void QueueTask(Task task)
         {
+            if (GillaWork.OneThread)
+            {
+                TryExecuteTask(task);
+                return;
+            }
             lock (queue)
             {
                 queue.AddLast(task);

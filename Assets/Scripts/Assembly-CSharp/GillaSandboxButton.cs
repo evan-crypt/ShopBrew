@@ -100,7 +100,7 @@ public class GillaSandboxButton : MonoBehaviour
             Camera cam = Camera.main;
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && cam != null)
             {
-                Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+                Ray ray = cam.ScreenPointToRay(GillaPc.Pointer);
                 RaycastHit hit;
                 if (Physics.Raycast(ray, out hit, 5f, 1 << gameObject.layer, QueryTriggerInteraction.Collide) && hit.collider == box)
                 {

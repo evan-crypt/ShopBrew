@@ -120,7 +120,7 @@ public static class GillaShatter
             Task<List<Chunk>> work;
             try
             {
-                work = Task.Run(() => Split(job));
+                work = GillaWork.Run(() => Split(job));
             }
             catch (Exception e)
             {

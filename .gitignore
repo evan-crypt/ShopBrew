@@ -117,8 +117,8 @@ InitTestScene*.unity*
 /_Backups/
 /_Backups.meta
 
-# APK builds (Gilla > Build Quest APK) and the Burst debug info a build leaves next to them
-/GIllaAPK/
+# Web and PC builds (Gilla menu) and the Burst debug info a build leaves next to them
+/Build/
 *_BurstDebugInformation_DoNotShip/
 
 # Bakery's editor tools and examples (a paid Asset Store package: only its runtime scripts are included)

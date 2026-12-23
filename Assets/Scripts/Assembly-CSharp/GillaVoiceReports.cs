@@ -438,7 +438,7 @@ public static class GillaVoiceReports
         string stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         string file = Path.Combine(dir, stamp + "-" + Safe(meta.reported) + ".wav");
         string json = JsonUtility.ToJson(meta, true);
-        ThreadPool.QueueUserWorkItem(_ =>
+        GillaWork.Queue(_ =>
         {
             try
             {
@@ -461,7 +461,7 @@ public static class GillaVoiceReports
         string dir;
         try { dir = Path.Combine(Application.persistentDataPath, Folder); }
         catch (Exception) { return; }
-        ThreadPool.QueueUserWorkItem(_ =>
+        GillaWork.Queue(_ =>
         {
             try { if (Directory.Exists(dir)) Trim(dir); }
             catch (Exception) { }

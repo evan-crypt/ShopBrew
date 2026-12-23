@@ -5,10 +5,12 @@
 // Future modifications and contributions should retain existing
 // attribution and acknowledge the original work.
 
-// Editor-only: builds the Quest APK (not part of the game).
-// Menu: Gilla > Build Quest APK. Or from the command line: -executeMethod GillaBuild.Apk
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -16,49 +18,149 @@ using UnityEngine;
 
 public static class GillaBuild
 {
-    // in the project folder (GIllaAPK/ is git-ignored), so it works on any machine
-    public const string Output = "GIllaAPK/Gilla.apk";
+    public const string WebOutput = "Build/gilla";
+    public const string PcOutput = "Build/pc/Gilla.exe";
+    private const int WebTextures = 512;
+    private const int PartSize = 40 << 20;
 
-    [MenuItem("Gilla/Build Quest APK")]
-    public static void Apk()
+    [MenuItem("Gilla/Build Web")]
+    public static void Web()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Output));
-        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
-        {
-            Debug.Log("[GillaBuild] switching the project to Android (the first time re-imports assets and takes a while)");
-            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
-        }
-        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-        // the app's name and package ID stay as the Player settings have them (Claude Plan, com.Tdiz.ClaudePlan)
-        EditorUserBuildSettings.buildAppBundle = false;
-        GillaXRSetup.Android();
+        EditorUserBuildSettings.overrideMaxTextureSize = WebTextures;
+        SetTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+        NamedBuildTarget web = NamedBuildTarget.WebGL;
+        PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
+        PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.Low);
+        PlayerSettings.WebGL.template = "PROJECT:Gilla";
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+        PlayerSettings.WebGL.decompressionFallback = false;
+        PlayerSettings.WebGL.nameFilesAsHashes = false;
+        PlayerSettings.WebGL.dataCaching = false;
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
+        PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
+        PlayerSettings.WebGL.wasm2023 = true;
+        PlayerSettings.WebGL.initialMemorySize = 512;
+        PlayerSettings.WebGL.maximumMemorySize = 4096;
+        PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
+        SetWebCode();
+        SetBatching(BuildTarget.WebGL);
         GillaLightmapSetup.Apply();
 
-        var options = new BuildPlayerOptions
+        if (Directory.Exists(WebOutput)) Directory.Delete(WebOutput, true);
+        if (Make(BuildTargetGroup.WebGL, BuildTarget.WebGL, WebOutput)) Pack(WebOutput);
+    }
+
+    [MenuItem("Gilla/Build Windows")]
+    public static void Pc()
+    {
+        EditorUserBuildSettings.overrideMaxTextureSize = 0;
+        SetTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+        SetBatching(BuildTarget.StandaloneWindows64);
+        GillaLightmapSetup.Apply();
+        Make(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64, PcOutput);
+    }
+
+    private static void SetTarget(BuildTargetGroup group, BuildTarget target)
+    {
+        if (EditorUserBuildSettings.activeBuildTarget != target)
+        {
+            EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
+        }
+    }
+
+    // Web module only
+    private static void SetWebCode()
+    {
+        Type settings = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("UnityEditor.WebGL.UserBuildSettings")).FirstOrDefault(t => t != null);
+        PropertyInfo code = settings != null ? settings.GetProperty("codeOptimization") : null;
+        if (code != null) code.SetValue(null, Enum.Parse(code.PropertyType, "RuntimeSpeed"));
+    }
+
+    // Lightmaps need this
+    private static void SetBatching(BuildTarget target)
+    {
+        MethodInfo set = typeof(PlayerSettings).GetMethod("SetBatchingForPlatform",
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        if (set != null) set.Invoke(null, new object[] { target, 0, 0 });
+        else Debug.LogWarning("[GillaBuild] couldn't turn static batching off");
+    }
+
+    private static bool Make(BuildTargetGroup group, BuildTarget target, string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-            locationPathName = Output,
-            target = BuildTarget.Android,
-            targetGroup = BuildTargetGroup.Android,
+            locationPathName = path,
+            target = target,
+            targetGroup = group,
             options = BuildOptions.None,
-        };
-        Debug.Log("[GillaBuild] building " + string.Join(", ", options.scenes) + " -> " + Output);
-        BuildReport report = BuildPipeline.BuildPlayer(options);
+        });
         BuildSummary s = report.summary;
-        Debug.Log("[GillaBuild] result=" + s.result + " errors=" + s.totalErrors + " warnings=" + s.totalWarnings
-            + " size=" + (s.totalSize / (1024 * 1024)) + "MB time=" + s.totalTime);
-        if (s.result != BuildResult.Succeeded)
+        Debug.Log("[GillaBuild] result=" + s.result + " errors=" + s.totalErrors + " size=" + (s.totalSize >> 20) + "MB time=" + s.totalTime);
+        if (s.result == BuildResult.Succeeded) return true;
+        foreach (BuildStep step in report.steps)
         {
-            foreach (var step in report.steps)
-                foreach (var m in step.messages)
-                    if (m.type == LogType.Error || m.type == LogType.Exception)
-                        Debug.LogError("[GillaBuild] " + step.name + ": " + m.content);
+            foreach (BuildStepMessage m in step.messages)
+            {
+                if (m.type == LogType.Error || m.type == LogType.Exception) Debug.LogError("[GillaBuild] " + step.name + ": " + m.content);
+            }
         }
-        else
+        if (Application.isBatchMode) EditorApplication.Exit(1);
+        return false;
+    }
+
+    [Serializable]
+    private class Part
+    {
+        public string name;
+        public long size;
+        public long packed;
+        public int count;
+    }
+
+    [Serializable]
+    private class Parts
+    {
+        public string version;
+        public List<Part> files = new List<Part>();
+    }
+
+    // GitHub caps at 100 MB
+    private static void Pack(string root)
+    {
+        string dir = Path.Combine(root, "Build");
+        Parts parts = new Parts { version = DateTime.UtcNow.ToString("yyyyMMddHHmmss") };
+        byte[] buffer = new byte[1 << 20];
+        foreach (string file in Directory.GetFiles(dir))
         {
-            if (!Application.isBatchMode) EditorUtility.RevealInFinder(Output);
+            if (file.EndsWith(".loader.js")) continue;
+            string zip = file + ".tmp";
+            using (FileStream from = File.OpenRead(file))
+            using (GZipStream to = new GZipStream(File.Create(zip), System.IO.Compression.CompressionLevel.Optimal)) from.CopyTo(to);
+            Part part = new Part { name = Path.GetFileName(file), size = new FileInfo(file).Length, packed = new FileInfo(zip).Length };
+            using (FileStream from = File.OpenRead(zip))
+            {
+                while (from.Position < from.Length)
+                {
+                    using (FileStream to = File.Create(file + "." + part.count + ".bin"))
+                    {
+                        while (to.Length < PartSize)
+                        {
+                            int n = from.Read(buffer, 0, buffer.Length);
+                            if (n <= 0) break;
+                            to.Write(buffer, 0, n);
+                        }
+                    }
+                    part.count++;
+                }
+            }
+            File.Delete(zip);
+            File.Delete(file);
+            parts.files.Add(part);
         }
+        File.WriteAllText(Path.Combine(dir, "parts.json"), JsonUtility.ToJson(parts));
+        Debug.Log("[GillaBuild] packed " + parts.files.Count + " files, " + (parts.files.Sum(p => p.packed) >> 20) + " MB to download");
     }
 }

@@ -854,11 +854,11 @@ public partial class ModMenu : MonoBehaviour
         string hint;
         if (flying & on())
         {
-            hint = " - HOLD THE RIGHT TRIGGER";
+            hint = " - HOLD RIGHT CLICK";
         }
         else if (on() && name == "PLATFORMS")
         {
-            hint = " - HOLD A GRIP";
+            hint = " - HOLD Q OR E";
         }
         else
         {
