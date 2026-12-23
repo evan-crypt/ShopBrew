@@ -18,7 +18,7 @@ canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: n
 #pad .top { width: auto; min-width: 54px; height: 40px; padding: 0 12px; border-radius: 20px; top: calc(env(safe-area-inset-top) + 10px); }
 #turn { position: fixed; inset: 0; display: none; place-items: center; padding: 32px; text-align: center; background: #0b0d0c; font-size: 20px; }
 @media (orientation: portrait) { .phone.playing #turn { display: grid; } }
-@media (max-height: 480px) { h1 { font-size: 36px; } #load { gap: 10px; } }
+@media (max-height: 480px) { #load h1 { font-size: 34px; } #load { gap: 10px; padding: 12px; } }
 #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #0b0d0c; }
 #load.done { display: none; }
 #load.failed > :not(h1, #note) { display: none; }
@@ -32,6 +32,7 @@ h1 { margin: 0; font-size: 56px; letter-spacing: .06em; }
 kbd { padding: 1px 6px; border-radius: 4px; background: #262b28; color: #e8e6df; font: inherit; }
 button { padding: 12px 36px; border: 0; border-radius: 8px; background: #6fbf73; color: #0b0d0c; font: 600 18px system-ui, sans-serif; cursor: pointer; }
 button:focus-visible { outline: 3px solid #e8e6df; outline-offset: 3px; }
+.port { font-weight: 600; letter-spacing: .04em; }
 a { color: inherit; }
 </style>
 </head>
@@ -48,7 +49,7 @@ a { color: inherit; }
   <div id="note" role="status">Checking the download</div>
   <div id="touches" hidden>Left stick moves, and pushing it to the edge runs. Drag anywhere else to look. Tap a button, key or item in the game to use it.</div>
   <div id="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, mouse looks, <kbd>Space</kbd> jump, <kbd>C</kbd> crouch, <kbd>Esc</kbd> frees the mouse, <kbd>H</kbd> shows every key</div>
-  <div><small>Fan restoration by Tdiz. Gilla's name, art, models and sounds belong to its developers.</small></div>
+  <div><span class="port">Web port</span> &nbsp; <small><a href="CREDITS.md">Credits</a></small></div>
 </main>
 <script>
 const el = id => document.getElementById(id);
@@ -78,6 +79,7 @@ function getWhy(e) {
 }
 
 function fail(why) {
+  mark.set(false);
   el("load").className = "failed";
   el("play").hidden = true;
   note(why);
@@ -156,7 +158,14 @@ function addScript(src) {
   });
 }
 
+const mark = {
+  get: () => { try { return sessionStorage.getItem("gilla-run"); } catch { return null; } },
+  set: on => { try { on ? sessionStorage.setItem("gilla-run", "1") : sessionStorage.removeItem("gilla-run"); } catch {} }
+};
+addEventListener("pagehide", () => mark.set(false));
+
 async function start(info) {
+  mark.set(true);
   el("play").disabled = true;
   const total = info.files.reduce((n, f) => n + f.packed, 0);
   let got = 0;
@@ -304,6 +313,10 @@ el("unity-canvas").addEventListener("contextmenu", e => e.preventDefault());
   try {
     const info = await (await fetch(dir + "parts.json", { cache: "no-cache" })).json();
     note(mb(info.files.reduce((n, f) => n + f.packed, 0)) + " MB the first time, then it's kept in this browser");
+    if (phone && mark.get()) {
+      mark.set(false);
+      note("The game used more memory than this browser allows, so it was closed. It needs the app on this phone. You can still try again.");
+    }
     el("play").disabled = false;
     el("play").onclick = () => { if (phone) goWide(); return start(info).catch(e => { console.error(e); fail(getWhy(e)); }); };
   } catch (e) { fail("The game files aren't here."); }

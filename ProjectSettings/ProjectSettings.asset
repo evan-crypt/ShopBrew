@@ -448,7 +448,7 @@ PlayerSettings:
   enableCrashReportAPI: 0
   cameraUsageDescription: 
   locationUsageDescription: 
-  microphoneUsageDescription: 
+  microphoneUsageDescription: Talk to other players in your room
   bluetoothUsageDescription: 
   macOSTargetOSVersion: 12.0
   switchNMETAOverride: 
@@ -721,7 +721,7 @@ PlayerSettings:
     WebGL: FUSION_WEAVER;FUSION2;FUSION_2_0_13;PHOTON_REALTIME_4;PHOTON_VOICE_R4;BAKERY_INCLUDED;BAKERY_NOREIMPORT
     Windows Store Apps: PHOTON_VOICE_R4
     XboxOne: PHOTON_VOICE_R4
-    iPhone: PHOTON_VOICE_R4
+    iPhone: FUSION_WEAVER;FUSION2;FUSION_2_0_13;PHOTON_REALTIME_4;PHOTON_VOICE_R4;BAKERY_INCLUDED;BAKERY_NOREIMPORT
     tvOS: PHOTON_VOICE_R4
   additionalCompilerArguments: {}
   platformArchitecture: {}

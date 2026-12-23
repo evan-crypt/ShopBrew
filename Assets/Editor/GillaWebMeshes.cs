@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-// Web only, build copy
+// Build copy only
 public class GillaWebMeshes : IProcessSceneWithReport
 {
     private const float Close = 0.002f;
@@ -30,7 +30,7 @@ public class GillaWebMeshes : IProcessSceneWithReport
 
     public void OnProcessScene(Scene scene, BuildReport report)
     {
-        if (report == null || report.summary.platform != BuildTarget.WebGL) return;
+        if (report == null || report.summary.platform != BuildTarget.WebGL && report.summary.platform != BuildTarget.iOS) return;
         if (scene.name != GillaUpdateLighting.SceneName) return;
         if (GillaBuild.ForPhone) Debug.Log("[GillaWebMeshes] " + DropLights(scene));
         Debug.Log("[GillaWebMeshes] " + Share(scene));

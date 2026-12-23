@@ -6,7 +6,8 @@
     ],
     "includePlatforms": [],
     "excludePlatforms": [
-        "WebGL"
+        "WebGL",
+        "iOS"
     ],
     "allowUnsafeCode": false,
     "overrideReferences": false,

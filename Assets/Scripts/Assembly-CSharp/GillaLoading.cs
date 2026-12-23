@@ -669,7 +669,7 @@ public class GillaLoading : MonoBehaviour
         }
 
         // the game's version as shown (GillaComputer.Version, 82) and the build (GillaBuildStamp: 487427)
-        Line(text, 128, 66, NetworkBootstrap.MarkLine, new ScreenFont.Style { scale = 1, slant = 0f, colours = xmas ? XmasGreen : Blue });
+        Line(text, 128, 66, GillaPc.Port, new ScreenFont.Style { scale = 1, slant = 0f, colours = xmas ? XmasGreen : Blue });
         Line(text, 128, 78, "v" + GillaComputer.Version.ToString() + "  " + ver, new ScreenFont.Style { scale = 1, slant = 0f, colours = Grey });
         tex.SetPixels32(px);
         tex.Apply(false);

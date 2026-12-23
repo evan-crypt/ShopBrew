@@ -1,11 +1,12 @@
-#if UNITY_WEBGL && !UNITY_EDITOR
+#if (UNITY_WEBGL || UNITY_IOS) && !UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
-// No LIV on web
+// No LIV here
 
+#if UNITY_WEBGL
 public static class Microphone
 {
     public static string[] devices { get { return Array.Empty<string>(); } }
@@ -15,6 +16,7 @@ public static class Microphone
     public static AudioClip Start(string device, bool loop, int seconds, int rate) { return null; }
     public static void GetDeviceCaps(string device, out int least, out int most) { least = 0; most = 0; }
 }
+#endif
 
 namespace Liv.Lck
 {

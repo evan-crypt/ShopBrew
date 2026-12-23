@@ -21,6 +21,8 @@ public static class GillaBuild
     public const string WebOutput = "Build/gilla";
     public const string PcOutput = "Build/pc/Gilla.exe";
     public const string PhoneOutput = "Build/phone/gilla";
+    public const string IosOutput = "Build/ios";
+    private const int IosTextures = 1024;
     private const int WebTextures = 512;
     private const int PhoneTextures = 256;
     private const int PartSize = 40 << 20;
@@ -77,6 +79,31 @@ public static class GillaBuild
         SetBatching(BuildTarget.StandaloneWindows64);
         GillaLightmapSetup.Apply();
         Make(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64, PcOutput);
+    }
+
+    // Needs Xcode afterwards
+    [MenuItem("Gilla/Export iOS")]
+    public static void Ios()
+    {
+        EditorUserBuildSettings.overrideMaxTextureSize = IosTextures;
+        SetTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
+        NamedBuildTarget ios = NamedBuildTarget.iOS;
+        PlayerSettings.SetApplicationIdentifier(ios, "com.gilla.iosport");
+        PlayerSettings.SetManagedStrippingLevel(ios, ManagedStrippingLevel.Low);
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+        PlayerSettings.iOS.requiresFullScreen = true;
+        PlayerSettings.iOS.hideHomeButton = true;
+        PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+        PlayerSettings.statusBarHidden = true;
+        Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Texture2D/Gilla_Icon.png");
+        PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        SetBatching(BuildTarget.iOS);
+        GillaLightmapSetup.Apply();
+        if (Directory.Exists(IosOutput)) Directory.Delete(IosOutput, true);
+        Make(BuildTargetGroup.iOS, BuildTarget.iOS, IosOutput);
     }
 
     private static void SetTarget(BuildTargetGroup group, BuildTarget target)

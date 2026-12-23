@@ -1,0 +1,76 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios.yml', 'ios-export.txt']
+
+permissions:
+  contents: write
+
+concurrency: ios
+
+jobs:
+  ipa:
+    runs-on: macos-26-intel
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ios-export.txt
+            CREDITS.md
+          sparse-checkout-cone-mode: false
+
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          for x in $(ls -d /Applications/Xcode*.app | sort -rV); do
+            sudo xcode-select -s "$x"
+            if xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version; then break; fi
+          done
+
+      - name: Get the Xcode project
+        run: |
+          tag=$(tr -d '[:space:]' < ios-export.txt)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'xcode.tar.gz.*' --dir parts
+          cat parts/xcode.tar.gz.* | tar xz
+          rm -rf parts
+          find ios -name '*.sh' -exec chmod +x {} +
+          find ios/Il2CppOutputProject -type f \( -name il2cpp -o -name bee_backend -o -name UnityLinker \) -exec chmod +x {} + || true
+          df -h .
+
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath out \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ENABLE_BITCODE=NO DEBUG_INFORMATION_FORMAT=dwarf \
+            2>&1 | tee xcode.log | grep -E '(error|warning: .*(sign|deploy)|\*\* )' || true
+          tail -5 xcode.log
+          grep -q 'BUILD SUCCEEDED' xcode.log
+
+      - name: Pack the IPA
+        run: |
+          app=$(find out/Build/Products -maxdepth 2 -name '*.app' | head -1)
+          mkdir Payload
+          cp -R "$app" Payload/
+          cp CREDITS.md "Payload/$(basename "$app")/"
+          zip -qry Gilla.ipa Payload
+          ls -lh Gilla.ipa
+          lipo -info "Payload/$(basename "$app")/Frameworks/UnityFramework.framework/UnityFramework"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gilla-iOS
+          path: Gilla.ipa
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcode-log
+          path: xcode.log

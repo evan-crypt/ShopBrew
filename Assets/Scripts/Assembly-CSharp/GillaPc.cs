@@ -7,7 +7,20 @@ public static class GillaPc
 {
     public static bool On
     {
-        get { return !Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer; }
+        get { return Application.platform != RuntimePlatform.Android; }
+    }
+
+    public static string Port
+    {
+        get
+        {
+            switch (Application.platform)
+            {
+                case RuntimePlatform.WebGLPlayer: return "WEB PORT";
+                case RuntimePlatform.IPhonePlayer: return "IOS PORT";
+                default: return "PC PORT";
+            }
+        }
     }
 
     public static bool Locked

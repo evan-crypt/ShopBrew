@@ -54,7 +54,7 @@ public static class GillaLightmapSetup
         BindingFlags any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         Type ps = typeof(PlayerSettings);
         Type quality = ps.Assembly.GetType("UnityEditor.LightmapEncodingQuality");
-        foreach (BuildTarget target in new[] { BuildTarget.Android, BuildTarget.StandaloneWindows64 })
+        foreach (BuildTarget target in new[] { BuildTarget.Android, BuildTarget.iOS, BuildTarget.StandaloneWindows64 })
         {
             try
             {
