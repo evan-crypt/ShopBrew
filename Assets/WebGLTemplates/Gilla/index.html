@@ -21,10 +21,13 @@ canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: n
 @media (max-height: 480px) { h1 { font-size: 36px; } #load { gap: 10px; } }
 #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #0b0d0c; }
 #load.done { display: none; }
+#load.failed > :not(h1, #note) { display: none; }
+#load.failed h1 { font-size: 24px; }
+#load.failed #note { max-height: 80vh; font-size: 14px; color: #e8e6df; }
 h1 { margin: 0; font-size: 56px; letter-spacing: .06em; }
 #bar { width: min(420px, 80vw); height: 10px; border-radius: 5px; background: #262b28; overflow: hidden; }
 #fill { width: 0; height: 100%; background: #6fbf73; }
-#note { min-height: 1.5em; color: #a9afa9; max-width: 60ch; }
+#note { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 50vh; user-select: text; -webkit-user-select: text; min-height: 1.5em; color: #a9afa9; max-width: 60ch; }
 #keys, #touches { color: #a9afa9; font-size: 14px; max-width: 60ch; }
 kbd { padding: 1px 6px; border-radius: 4px; background: #262b28; color: #e8e6df; font: inherit; }
 button { padding: 12px 36px; border: 0; border-radius: 8px; background: #6fbf73; color: #0b0d0c; font: 600 18px system-ui, sans-serif; cursor: pointer; }
@@ -60,8 +63,22 @@ function setBar(part) {
   el("bar").setAttribute("aria-valuenow", pct);
 }
 
+const said = [];
+for (const kind of ["error", "warn"]) {
+  const was = console[kind].bind(console);
+  console[kind] = (...all) => { said.push(all.map(String).join(" ").slice(0, 200)); if (said.length > 4) said.shift(); was(...all); };
+}
+
+let step = "opening the page";
+
+function getWhy(e) {
+  const text = e && (e.message || e.reason || (typeof e === "string" ? e : "")) || String(e);
+  const os = (navigator.userAgent.match(/\(([^)]*)\)/) || ["", ""])[1];
+  return "It stopped while " + step + ".\n" + text.slice(0, 500) + "\n\n" + said.join("\n") + "\n\n" + os + ", " + (phone ? "phone" : "PC") + " version";
+}
+
 function fail(why) {
-  el("load").className = "";
+  el("load").className = "failed";
   el("play").hidden = true;
   note(why);
 }
@@ -132,12 +149,14 @@ async function start(info) {
     setBar(got / total * 0.8);
     note("Downloading " + mb(got) + " of " + mb(total) + " MB");
   };
+  step = "downloading";
   const store = await openCache(info.version);
   const get = (name, type) => getFile(store, info.version, info.files.find(f => f.name === name), type, onBytes);
   const frameworkUrl = await get("{{{ FRAMEWORK_FILENAME }}}", "text/javascript");
   const codeUrl = await get("{{{ CODE_FILENAME }}}", "application/wasm");
   const dataUrl = await get("{{{ DATA_FILENAME }}}", "application/octet-stream");
   await addScript(dir + "{{{ LOADER_FILENAME }}}?v=" + info.version);
+  step = "starting the game";
   note("Starting");
   const game = await createUnityInstance(el("unity-canvas"), {
     frameworkUrl, codeUrl, dataUrl,
@@ -266,7 +285,7 @@ el("unity-canvas").addEventListener("contextmenu", e => e.preventDefault());
     const info = await (await fetch(dir + "parts.json", { cache: "no-cache" })).json();
     note(mb(info.files.reduce((n, f) => n + f.packed, 0)) + " MB the first time, then it's kept in this browser");
     el("play").disabled = false;
-    el("play").onclick = () => { if (phone) goWide(); return start(info).catch(e => { console.error(e); fail("It didn't load: " + e.message); }); };
+    el("play").onclick = () => { if (phone) goWide(); return start(info).catch(e => { console.error(e); fail(getWhy(e)); }); };
   } catch (e) { fail("The game files aren't here."); }
 })();
 </script>
